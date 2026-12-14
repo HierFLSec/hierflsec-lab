@@ -71,7 +71,7 @@ Add `plugins = ["my_attack.py"]` to the config and use `name = "my_attack"`. An 
 | File | Setting |
 |---|---|
 | `configs/hfl/2L.toml`, `3L.toml`, `4L.toml` | flat FL, 3-level and 4-level HFL with 100 clients (MNIST); `3L` defines 4 regions of 5 edges |
-| `configs/baselines/CML.toml` | centralised training baseline |
+| `configs/hfl/CML.toml` | centralised ML: the same 100 clients send their data to the cloud, which trains one model (`federated.mode = "centralized"`) |
 | `configs/examples/quickstart.toml` | synthetic data, runs in about a minute |
 | `configs/examples/tlf_10pct.toml` | 3L with 10% TLF clients, distributed |
 | `configs/examples/regional_mds.toml` | regional attack with the MDS filter at the cloud |

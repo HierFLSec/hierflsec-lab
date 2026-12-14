@@ -25,9 +25,13 @@ python -m hierflsec run configs/examples/quickstart.toml
 | `configs/hfl/2L.toml` | تعلم فيدرالي مسطّح: الخادم السحابي ← 100 عميل |
 | `configs/hfl/3L.toml` | هرمي بثلاثة مستويات: السحابة ← 20 edge server ← 5 عملاء لكل edge |
 | `configs/hfl/4L.toml` | هرمي بأربعة مستويات: السحابة ← خوادم إقليمية ← edge servers ← عملاء |
-| `configs/baselines/CML.toml` | تدريب مركزي بدون تعلم فيدرالي (للمقارنة) |
+| `configs/hfl/CML.toml` | تعلم آلي مركزي (CML): نفس عملاء 2L المئة يرسلون بياناتهم للسحابة، فتدرّب نموذجًا واحدًا عليها كلها |
 
 كلها على MNIST، وتُحمَّل البيانات تلقائيًا أول مرة.
+
+فيمكن في دراسة واحدة المقارنة بين **CML ← FL (2L) ← HFL (3L و4L)** بنفس العملاء ونفس تقسيم البيانات ونفس المهاجمين.
+
+**CML والهجمات:** العملاء يرسلون بيانات وليس نماذج، فتنطبق هجمات البيانات فقط (`label_flip_untargeted` و`tlf_backdoor` و`backdoor`): تُسمَّم بيانات العملاء المختارين قبل وصولها للسحابة. وهجمات النماذج تعطي خطأ. ولا توجد دفاعات في CML.
 
 **أرقام المستويات** (نحتاجها لوضع الدفاع):
 
@@ -122,7 +126,21 @@ count = 2
 level1 = { name = "trimmed_mean", beta = 0.2 }   # في 4L: الخادم الإقليمي يجمع نماذج الـ edges
 ```
 
-### (و) معمارية بشكل مختلف
+### (و) CML مع هجوم، للمقارنة مع FL وHFL
+
+```toml
+extends = "configs/hfl/CML.toml"
+name = "CML_tlf_10pct"
+
+[[attacks]]
+name = "tlf_backdoor"
+on = "clients"
+fraction = 0.10
+```
+
+شغّلوا نفس قسم `[[attacks]]` مع `2L.toml` و`3L.toml` و`4L.toml` للمقارنة بين الإعدادات الأربعة.
+
+### (ز) معمارية بشكل مختلف
 
 ```toml
 extends = "configs/hfl/3L.toml"

@@ -30,7 +30,8 @@ def summarize_run(run_dir: str) -> dict:
     for c in g.columns:
         if c.endswith("asr"):
             out[f"final_{c}"] = last[c]
-    a = pd.read_csv(os.path.join(run_dir, "aggregations.csv"))
+    ap = os.path.join(run_dir, "aggregations.csv")
+    a = pd.read_csv(ap) if os.path.exists(ap) else pd.DataFrame(columns=["level"])
     for lvl, d in a.groupby("level"):
         pos = d["n_malicious"].sum()
         neg = (d["n_children"] - d["n_malicious"]).sum()

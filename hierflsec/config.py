@@ -183,6 +183,17 @@ def check_and_expand(cfg):
         bad = [t for t in a["targets"] if t not in names]
         if bad:
             raise ConfigError(f"attack {a['name']}: targets not in topology: {bad[:5]}")
+    if cfg.get("federated", {}).get("mode", "federated") not in ("federated", "centralized"):
+        raise ConfigError('federated.mode must be "federated" or "centralized"')
+    if cfg.get("federated", {}).get("mode") == "centralized":
+        from .hooks import Attack
+        for a in cfg.get("attacks", []):
+            cls = ATTACKS[a["name"]]
+            model_hooks = [h for h in ("client_update", "server_upload", "server_broadcast")
+                           if getattr(cls, h) is not getattr(Attack, h)]
+            if model_hooks:
+                raise ConfigError(f"attack {a['name']} changes models ({', '.join(model_hooks)}); in "
+                                  "centralized mode only data attacks apply (clients send data, not models)")
     for lvl, spec in cfg.get("defence", {}).items():
         if spec.get("name") not in DEFENCES:
             raise ConfigError(f"defence.{lvl}: unknown {spec.get('name')!r}; available: {sorted(DEFENCES)}")

@@ -25,9 +25,13 @@ python -m hierflsec run configs/examples/quickstart.toml
 | `configs/hfl/2L.toml` | flat FL: cloud → 100 clients |
 | `configs/hfl/3L.toml` | 3-level HFL: cloud → 20 edge servers → 5 clients each |
 | `configs/hfl/4L.toml` | 4-level HFL: cloud → regional servers → edge servers → clients |
-| `configs/baselines/CML.toml` | centralised training, no federation (for comparison) |
+| `configs/hfl/CML.toml` | centralised ML (CML): the same 100 clients as 2L send their data to the cloud, which trains one model on all of it |
 
 All use MNIST; the data downloads automatically the first time.
+
+So one study can compare **CML → FL (2L) → HFL (3L, 4L)** with the same clients, data split and attackers.
+
+**CML and attacks:** the clients send data, not models, so only data attacks apply (`label_flip_untargeted`, `tlf_backdoor`, `backdoor`): the chosen clients' data is poisoned before it reaches the cloud. Model attacks give an error. There are no defences in CML.
 
 **Level numbers** (needed to place a defence):
 
@@ -122,7 +126,21 @@ count = 2
 level1 = { name = "trimmed_mean", beta = 0.2 }   # in 4L: the regional server aggregates the edges
 ```
 
-### (f) A different shape
+### (f) CML with an attack, to compare with FL and HFL
+
+```toml
+extends = "configs/hfl/CML.toml"
+name = "CML_tlf_10pct"
+
+[[attacks]]
+name = "tlf_backdoor"
+on = "clients"
+fraction = 0.10
+```
+
+Run the same `[[attacks]]` block with `2L.toml`, `3L.toml` and `4L.toml` to compare the four settings.
+
+### (g) A different shape
 
 ```toml
 extends = "configs/hfl/3L.toml"

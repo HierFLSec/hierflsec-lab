@@ -129,3 +129,24 @@ def test_template_plugins_load_and_run(tmp_path):
     s = pd.read_csv(out / "summary.csv")
     assert list(s.variant) == ["clean", "attacked"]
     assert (out / "report.md").exists() and (out / "mr_by_round.png").exists()
+
+
+def test_centralized_mode_pools_all_client_data_and_applies_data_attacks():
+    from hierflsec.engine import Simulator
+    base = {"seed": 0, "data": {"dataset": "synthetic", "partition": "iid",
+                                "synthetic": {"n_train": 1200, "n_test": 300}},
+            "topology": {"shape": [10]}, "federated": {"mode": "centralized", "rounds": [2]},
+            "local": {"optimizer": "sgd", "lr": 0.05}}
+    sim = Simulator({**base, "attacks": [{"name": "label_flip_untargeted", "on": "clients", "count": 3}]})
+    assert list(sim.client_data) == ["__central__"] and len(sim.client_data["__central__"][1]) == 1200
+    _, ev = sim.run()
+    assert 0 <= ev["mr"] <= 1
+    with pytest.raises(ConfigError, match="only data attacks"):
+        check_and_expand({**base, "attacks": [{"name": "sign_flip_client", "on": "clients", "count": 1}]})
+
+
+def test_cml_config_matches_2l_clients():
+    c = check_and_expand(load_config(os.path.join(ROOT, "configs", "hfl", "CML.toml")))
+    assert c["federated"]["mode"] == "centralized" and c["federated"]["rounds"] == [20]
+    from hierflsec.topology import build_topology
+    assert len(build_topology(c).clients()) == 100

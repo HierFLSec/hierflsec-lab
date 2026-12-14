@@ -1,0 +1,11 @@
+# Centralised ML (CML): the same 100 clients and data split as 2L.toml, but every client
+# sends its data to the cloud, which trains one model on all of it. Data attacks
+# (label flipping, backdoor) still apply to the chosen clients' data before it is sent;
+# model attacks do not exist here. One round = local.epochs passes over the pooled data.
+extends = "2L.toml"
+name = "CML"
+
+[federated]
+mode = "centralized"
+rounds = [20]
+init_training = { source = "none" }

@@ -111,6 +111,14 @@ class Simulator:
                     x, y = a.client_data(self._ctx(c, 0, 0), x, y)
             self.client_data[c.name] = (x, y)
 
+        # Centralised ML (CML): same clients, same partition and same data attacks, but every
+        # client's (possibly poisoned) data is sent to the cloud, which trains one model on all
+        # of it. One global round = local.epochs passes over the pooled data.
+        self.centralized = fl.get("mode", "federated") == "centralized"
+        if self.centralized:
+            xs, ys = zip(*self.client_data.values())
+            self.client_data = {"__central__": (torch.cat(xs), torch.cat(ys))}
+
         sysc = cfg.get("system", {})
         self.bw = sysc.get("bandwidth_mbps", [100.0] * (self.depth - 1))   # link into level l+1
         self.compute = sysc.get("compute_factor", {})                       # {client: factor}
@@ -296,7 +304,11 @@ class Simulator:
         for g in range(self.tau[0]):
             self._edge_models = {}
             self._round_global = w.clone()
-            w, n, sim = self._run_server(self.root, w, g)
+            if self.centralized:
+                d, n, t_train, sim = self._train_client(T.Node("__central__", 0), w, g, 0)
+                w, sim = w + d, t_train
+            else:
+                w, n, sim = self._run_server(self.root, w, g)
             self._observe_mds(g)
             ev = self.evaluate(w)
             self.log.log("global", global_round=g, sim_round_time_s=sim, **ev)
