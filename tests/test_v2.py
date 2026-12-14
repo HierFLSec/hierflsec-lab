@@ -197,3 +197,13 @@ def test_user_metric_plugin_is_logged_and_plotted(tmp_path):
     cur = pd.read_csv(tmp_path / "res" / "m" / "curves.csv")
     assert {"acc_class0", "confidence"} <= set(cur.columns)
     assert (tmp_path / "res" / "m" / "confidence_by_round.png").exists()
+
+
+def test_example_plugin_backdoor_runs(tmp_path):
+    r = subprocess.run([sys.executable, "-m", "hierflsec", "run",
+                        os.path.join(ROOT, "configs", "examples", "plugin_backdoor.toml"),
+                        "--seeds", "0", "--set", "federated.rounds=[3,1]", "--out", str(tmp_path)],
+                       env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-1500:]
+    s = pd.read_csv(tmp_path / "plugin_backdoor" / "summary.csv").set_index("variant")
+    assert s.loc["attacked", "final_my_asr"] > s.loc["clean", "final_my_asr"]

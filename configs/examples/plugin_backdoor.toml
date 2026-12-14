@@ -1,0 +1,13 @@
+# Uses the user-written attack in examples/plugins/my_backdoor.py.
+#   python -m hierflsec run configs/examples/plugin_backdoor.toml
+# For MNIST, change the first line to:  extends = "../hfl/3L.toml"
+extends = "quickstart.toml"
+name = "plugin_backdoor"
+plugins = ["../../examples/plugins/my_backdoor.py"]
+
+[[attacks]]
+name = "my_backdoor"
+on = "clients"
+fraction = 0.2
+placement = "distributed"
+params = { target = 7, p = 0.5 }

@@ -77,6 +77,7 @@ Add `plugins = ["my_attack.py"]` to the config and use `name = "my_attack"`. An 
 | `configs/examples/tlf_10pct.toml` | 3L with 10% TLF clients, distributed |
 | `configs/examples/regional_mds.toml` | regional attack with the MDS filter at the cloud |
 | `configs/examples/iot_csv.toml` | any tabular / IoT CSV file |
+| `configs/examples/plugin_backdoor.toml` | a user-written attack (`examples/plugins/my_backdoor.py`) |
 
 **User guide / دليل الاستخدام:** `docs/GUIDE_EN.md` (English), `docs/GUIDE_AR.md` (العربية)
 

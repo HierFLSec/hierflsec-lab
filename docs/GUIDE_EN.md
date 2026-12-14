@@ -244,7 +244,47 @@ In `results/<name>/`:
 | `curves.csv` | every round of every run, for your own plots |
 | `runs/` | the raw logs of every run |
 
-## 7. Your own results
+## 7. Your own attack or defence
+
+Each attack or defence is a separate Python file of yours; the simulator's code stays untouched.
+
+**1. Generate a template** (every hook is explained inside):
+
+```bash
+python -m hierflsec new attack my_attack       # or: new defence my_defence
+```
+
+**2. Write the logic in the right hook:**
+
+| Kind of attack | Hook |
+|---|---|
+| data poisoning (backdoor, label flipping) | `client_data(ctx, x, y)` → returns `x, y` |
+| changing what a client sends (sign flip, scaling) | `client_update(ctx, delta)` → returns `delta` |
+| a malicious server sending up | `server_upload(ctx, delta)` |
+| a malicious server sending down | `server_broadcast(ctx, w)` |
+| the attack's success metric | `evaluate(predict, x, y)` → returns `{"name": value}` |
+
+A defence writes `aggregate(ctx, deltas, n_samples, names)` and returns the combined update and `{"flagged": [...], "scores": {...}}`; detection rates per level then come automatically.
+
+Use `ctx.rng` for any randomness (runs stay reproducible) and `self.params` for the settings given in the config.
+
+**3. Link it in the experiment file:**
+
+```toml
+plugins = ["my_attack.py"]          # path relative to the experiment file
+
+[[attacks]]
+name = "my_attack"
+on = "clients"
+fraction = 0.1
+params = { target = 7 }
+```
+
+**4. Run** with `python -m hierflsec run my_exp.toml`. Your attack's metric (from `evaluate`) appears in the report, for clean and attacked, with a figure per round.
+
+**A complete example to start from:** `examples/plugins/my_backdoor.py` (a backdoor with its own trigger; works on images and tabular data) and its config `configs/examples/plugin_backdoor.toml`. To use a tool such as ART, import it inside your file, e.g. `from art.attacks.poisoning.perturbations import add_pattern_bd`.
+
+## 8. Your own results
 
 **More built-in metrics,** computed after every round and plotted per round:
 
@@ -279,7 +319,7 @@ plots = ["recall_3"]
 
 **Your own analysis:** `curves.csv` (every round of every run), `per_run.csv` and the raw logs in `runs/` (per node: `nodes.csv`; per aggregation: `aggregations.csv`, `scores.csv`) can be read with pandas for any figure or table.
 
-## 8. Common errors
+## 9. Common errors
 
 - **Wrong attack or defence name:** the error lists the valid names.
 - **More attackers than available:** the error gives the number available.

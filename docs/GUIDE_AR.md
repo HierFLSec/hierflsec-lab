@@ -244,7 +244,47 @@ python -m hierflsec list
 | `curves.csv` | كل الجولات لكل تشغيل، لرسم أشكالكم الخاصة |
 | `runs/` | السجلات الخام لكل تشغيل |
 
-## ٧. نتائجكم الخاصة
+## ٧. هجومكم أو دفاعكم الخاص
+
+كل هجوم أو دفاع هو ملف Python مستقل خاص بكم، ولا تحتاجون لتعديل كود المحاكي.
+
+**١. ولّدوا القالب** (فيه شرح كل hook):
+
+```bash
+python -m hierflsec new attack my_attack       # أو: new defence my_defence
+```
+
+**٢. اكتبوا المنطق في الـ hook المناسب:**
+
+| نوع الهجوم | الـ hook |
+|---|---|
+| تسميم البيانات (backdoor، label flipping) | `client_data(ctx, x, y)` ← يُرجع `x, y` |
+| تعديل ما يرسله العميل (sign flip، scaling) | `client_update(ctx, delta)` ← يُرجع `delta` |
+| خادم خبيث يرسل للأعلى | `server_upload(ctx, delta)` |
+| خادم خبيث يرسل للأسفل | `server_broadcast(ctx, w)` |
+| مقياس نجاح الهجوم | `evaluate(predict, x, y)` ← يُرجع `{"اسم": قيمة}` |
+
+والدفاع يكتب `aggregate(ctx, deltas, n_samples, names)`، ويُرجع التحديث المجمّع و`{"flagged": [...], "scores": {...}}`، فتُحسب نسب الكشف لكل مستوى تلقائيًا.
+
+استخدموا `ctx.rng` لأي عشوائية (حتى تبقى النتائج قابلة للتكرار)، و`self.params` للإعدادات المكتوبة في ملف التجربة.
+
+**٣. اربطوه بملف التجربة:**
+
+```toml
+plugins = ["my_attack.py"]          # المسار نسبةً إلى ملف التجربة
+
+[[attacks]]
+name = "my_attack"
+on = "clients"
+fraction = 0.1
+params = { target = 7 }
+```
+
+**٤. شغّلوا** بأمر `python -m hierflsec run my_exp.toml`. يظهر مقياس هجومكم (من `evaluate`) في التقرير، للحالة النظيفة والمهاجَمة، مع رسم لكل جولة.
+
+**مثال كامل للبدء منه:** `examples/plugins/my_backdoor.py` (هجوم backdoor بنمط خاص، يعمل على الصور والبيانات الجدولية)، وملف إعداداته `configs/examples/plugin_backdoor.toml`. ولاستخدام أداة مثل ART، استوردوها داخل ملفكم، مثل `from art.attacks.poisoning.perturbations import add_pattern_bd`.
+
+## ٨. نتائجكم الخاصة
 
 **مقاييس إضافية جاهزة،** تُحسب بعد كل جولة وتُرسم لكل جولة:
 
@@ -279,7 +319,7 @@ plots = ["recall_3"]
 
 **تحليلكم الخاص:** يمكن قراءة `curves.csv` (كل جولة لكل تشغيل) و`per_run.csv` والسجلات الخام في `runs/` (لكل عقدة: `nodes.csv`، ولكل تجميع: `aggregations.csv` و`scores.csv`) بمكتبة pandas لعمل أي رسم أو جدول.
 
-## ٨. أخطاء شائعة
+## ٩. أخطاء شائعة
 
 - **اسم خاطئ** لهجوم أو دفاع: يظهر خطأ فيه قائمة الأسماء الصحيحة.
 - **عدد مهاجمين أكبر من المتاح:** يظهر خطأ فيه العدد المتاح.
