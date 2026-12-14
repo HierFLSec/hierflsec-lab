@@ -95,7 +95,7 @@ level1 = { name = "krum", f = 1 }
 
 ```toml
 extends = "configs/hfl/3L.toml"
-name = "3L_tlf_vs_median"
+name = "3L_tlf_vs_mds"
 
 [[attacks]]
 name = "tlf_backdoor"
