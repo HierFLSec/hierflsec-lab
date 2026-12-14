@@ -6,6 +6,7 @@
     seeds         = [0, 1, 2]     runs per variant (default: [seed])
     compare_clean = true          also run the same setting WITHOUT attacks, to show the effect
     out           = "results"     parent folder; results go to <out>/<name>/
+    plots         = ["recall_3"]  any extra column of global.csv to plot per round
 
 Output folder:
     report.md            what was run, final metrics clean vs attacked (mean ± 95% CI), figures
@@ -13,7 +14,10 @@ Output folder:
     per_run.csv          one row per variant and seed
     curves.csv           every round of every run (MR, accuracy, ASR, ...)
     mr_by_round.png      misclassification rate per global round, clean vs attacked
+    accuracy_by_round.png, loss_by_round.png
     asr_by_round.png     attack success rate per round (when the attack defines one)
+    attack_effect_by_round.png   attacked minus clean per round (above 0 = degradation)
+    <metric>_by_round.png        every metric in [analysis] metrics and column in [experiment] plots
     detection.png        TPR / FPR per server level (when a defence flags children)
     runs/                the raw logs of every run (global, nodes, aggregations, scores, mds)
 """
@@ -90,22 +94,48 @@ def _figures(cur, per, out_dir):
     figs = []
     cols = {"clean": "#4C72B0", "attacked": "#C44E52"}
 
-    def curve(col, fname, ylabel):
+    def curve(col, fname, ylabel, pct=True):
+        if col not in cur.columns or cur[col].isna().all():
+            return
+        k = 100 if pct else 1
         fig, ax = plt.subplots(figsize=(6, 3.6))
         for var, d in cur.groupby("variant", sort=False):
             m = d.groupby("global_round")[col]
             mu, sd = m.mean(), m.std().fillna(0)
             x = mu.index + 1
-            ax.plot(x, 100 * mu, label=var, color=cols.get(var))
-            ax.fill_between(x, 100 * (mu - sd), 100 * (mu + sd), alpha=0.2, color=cols.get(var))
+            ax.plot(x, k * mu, marker="o", ms=3, label=var, color=cols.get(var))
+            ax.fill_between(x, k * (mu - sd), k * (mu + sd), alpha=0.2, color=cols.get(var))
         ax.set_xlabel("Global round"); ax.set_ylabel(ylabel)
         ax.legend(frameon=False); ax.spines[["top", "right"]].set_visible(False)
         fig.tight_layout(); fig.savefig(os.path.join(out_dir, fname), dpi=150); plt.close(fig)
         figs.append(fname)
 
     curve("mr", "mr_by_round.png", "Misclassification rate (%)")
-    for c in [c for c in cur.columns if c.endswith("asr")]:
+    curve("accuracy", "accuracy_by_round.png", "Accuracy (%)")
+    curve("loss", "loss_by_round.png", "Test loss", pct=False)
+    asr_cols = [c for c in cur.columns if c.endswith("asr")]
+    for c in asr_cols:
         curve(c, f"{c}_by_round.png", f"{c.upper()} (%)")
+    cfg = cur.attrs.get("cfg", {})
+    base = {"global_round", "variant", "seed", "accuracy", "mr", "loss", "sim_round_time_s"} | set(asr_cols)
+    # every other column = metrics from [analysis] metrics or attacks' evaluate(); plus [experiment] plots
+    user_cols = [c for c in cur.columns if c not in base and not c.startswith("recall_")]
+    user_cols += cfg.get("experiment", {}).get("plots", [])
+    for c in dict.fromkeys(user_cols):
+        bounded = cur[c].dropna().between(0, 1).all() if c in cur.columns else True
+        curve(c, f"{c}_by_round.png", f"{c} (%)" if bounded else c, pct=bool(bounded))
+    # effect of the attack per round: attacked minus clean (positive MR = degradation)
+    if {"clean", "attacked"} <= set(cur.variant):
+        fig, ax = plt.subplots(figsize=(6, 3.6))
+        for c, lab in [("mr", "MR"), *[(a, a.upper()) for a in asr_cols]]:
+            m = cur.groupby(["variant", "global_round"])[c].mean().unstack(0)
+            diff = 100 * (m["attacked"] - m["clean"])
+            ax.plot(diff.index + 1, diff, marker="o", ms=3, label=f"{lab}: attacked - clean")
+        ax.axhline(0, color="grey", lw=0.8)
+        ax.set_xlabel("Global round"); ax.set_ylabel("Difference (percentage points)")
+        ax.legend(frameon=False); ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout(); fig.savefig(os.path.join(out_dir, "attack_effect_by_round.png"), dpi=150); plt.close(fig)
+        figs.append("attack_effect_by_round.png")
     det = [c for c in per.columns if c.endswith("_tpr")] if _has_filter_defence(cur.attrs.get("cfg", {})) else []
     if det and per[det].notna().any().any():
         fig, ax = plt.subplots(figsize=(6, 3.2))

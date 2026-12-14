@@ -24,8 +24,8 @@ from torch.nn.utils import parameters_to_vector
 from torch.utils.data import DataLoader, TensorDataset
 
 from . import data as D, models, topology as T
-from .hooks import ATTACKS, DEFENCES, Context
-from . import attacks as _a, defences as _d  # noqa: F401  (register built-ins)
+from .hooks import ATTACKS, DEFENCES, METRICS, Context
+from . import attacks as _a, defences as _d, metrics as _m  # noqa: F401  (register built-ins)
 from .logger import Logger
 
 
@@ -217,7 +217,7 @@ class Simulator:
                         if ch.name in a.targets:
                             d = a.server_upload(self._ctx(ch, g, r, parent_weights=w_send), d)
                     sim += 2 * self._comm_time(ch.level)
-                    if ch.level == self.depth - 2:          # lowest server level = edges
+                    if all(c.is_client for c in ch.children):   # edge = server directly above clients
                         self._edge_models[ch.name] = (w_send + d).clone()
                 deltas.append(d); ns.append(n); names.append(ch.name); sims.append(sim)
                 self.log.log("nodes", global_round=g, local_round=r, level=ch.level, node=ch.name,
@@ -268,6 +268,8 @@ class Simulator:
                 if len(xx) else torch.empty(0, dtype=torch.long)
         for a in self.attacks:
             res.update(a.evaluate(predict, x, y))
+        for m in self.cfg.get("analysis", {}).get("metrics", []):
+            res.update(METRICS[m](predict, x, y, logits=logits, n_classes=self.meta["n_classes"]))
         return res
 
     def _init_training(self, w):

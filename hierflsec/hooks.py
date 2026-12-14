@@ -32,6 +32,7 @@ import torch
 
 ATTACKS: Dict[str, type] = {}
 DEFENCES: Dict[str, type] = {}
+METRICS: Dict[str, Any] = {}
 
 
 def register_attack(name):
@@ -47,6 +48,16 @@ def register_defence(name):
         DEFENCES[name] = cls
         cls.name = name
         return cls
+    return deco
+
+
+def register_metric(name):
+    """A result metric computed on the global model after every global round.
+    fn(predict, x, y, logits=..., n_classes=...) -> {column: float}; the columns are added to
+    global.csv / curves.csv and plotted per round in the report."""
+    def deco(fn):
+        METRICS[name] = fn
+        return fn
     return deco
 
 

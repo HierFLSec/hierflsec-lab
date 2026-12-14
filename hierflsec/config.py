@@ -21,7 +21,7 @@ Every name is checked before anything runs, with the list of valid choices in th
 """
 from __future__ import annotations
 import copy, importlib.util, itertools, os, tomllib
-from .hooks import ATTACKS, DEFENCES
+from .hooks import ATTACKS, DEFENCES, METRICS
 from .topology import build_topology, depth as tree_depth
 
 DATASETS = ["synthetic", "mnist", "fashion-mnist", "cifar10", "csv"]
@@ -93,8 +93,8 @@ def _candidates(root, on):
     nodes = list(root.walk())
     if on == "clients":
         return [n for n in nodes if n.is_client]
-    if on == "edges":
-        return [n for n in nodes if n.level == depth - 2]
+    if on == "edges":      # servers directly above clients (works for mixed-depth trees)
+        return [n for n in nodes if n.children and all(c.is_client for c in n.children)]
     if on == "servers":
         return [n for n in nodes if not n.is_client and n.level > 0]
     if isinstance(on, int):
@@ -165,6 +165,7 @@ def check_and_expand(cfg):
     cfg = copy.deepcopy(cfg)
     if cfg.get("_expanded"):
         return cfg
+    from . import attacks as _a, defences as _d, metrics as _m  # noqa: F401  (built-ins)
     load_plugins(cfg.get("plugins", []))
     unknown = set(cfg) - TOP_KEYS - {"_expanded"}
     if unknown:
@@ -194,6 +195,9 @@ def check_and_expand(cfg):
             if model_hooks:
                 raise ConfigError(f"attack {a['name']} changes models ({', '.join(model_hooks)}); in "
                                   "centralized mode only data attacks apply (clients send data, not models)")
+    for m in cfg.get("analysis", {}).get("metrics", []):
+        if m not in METRICS:
+            raise ConfigError(f"analysis.metrics: unknown {m!r}; available: {sorted(METRICS)}")
     for lvl, spec in cfg.get("defence", {}).items():
         if spec.get("name") not in DEFENCES:
             raise ConfigError(f"defence.{lvl}: unknown {spec.get('name')!r}; available: {sorted(DEFENCES)}")

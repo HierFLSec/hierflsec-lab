@@ -6,7 +6,7 @@
         validate the config and show who the attackers are, without training
   python -m hierflsec list  [--plugins my_attack.py ...]
         list every available attack, defence, dataset and partition
-  python -m hierflsec new   attack|defence NAME
+  python -m hierflsec new   attack|defence|metric NAME
         write a ready-to-edit plugin file NAME.py from the template
   python -m hierflsec CONFIG [--seed 1] [--set ...]
         (old form) one single run, raw logs only
@@ -45,13 +45,13 @@ def main(argv=None):
     if cmd == "list":
         p.add_argument("--plugins", nargs="*", default=[])
     if cmd == "new":
-        p.add_argument("kind", choices=["attack", "defence"])
+        p.add_argument("kind", choices=["attack", "defence", "metric"])
         p.add_argument("name")
     a = p.parse_args(rest)
 
     if cmd == "list":
-        from .hooks import ATTACKS, DEFENCES
-        from . import attacks as _a, defences as _d  # noqa: F401
+        from .hooks import ATTACKS, DEFENCES, METRICS
+        from . import attacks as _a, defences as _d, metrics as _m  # noqa: F401
         load_plugins(a.plugins)
         print("ATTACKS")
         for n, c in sorted(ATTACKS.items()):
@@ -59,6 +59,9 @@ def main(argv=None):
         print("DEFENCES")
         for n, c in sorted(DEFENCES.items()):
             print(f"  {n:24s} {(c.__doc__ or '').strip().splitlines()[0] if c.__doc__ else ''}")
+        print("METRICS (add with [analysis] metrics = [...])")
+        for n, f in sorted(METRICS.items()):
+            print(f"  {n:24s} {(f.__doc__ or '').strip().splitlines()[0] if f.__doc__ else ''}")
         print("DATASETS   ", ", ".join(DATASETS))
         print("PARTITIONS ", ", ".join(PARTITIONS))
         return

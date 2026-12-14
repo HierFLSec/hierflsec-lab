@@ -1,0 +1,31 @@
+# Mixed depth: region A has 4 levels (cloud -> region -> edges -> clients),
+# region B has 3 levels (cloud -> edge -> clients), in the same federation.
+# Settings in [federated] and [defence] are per LEVEL NUMBER: edgeB (level 1) uses the
+# level-1 values, like regionA; edgeA1/edgeA2 (level 2) use the level-2 values.
+name = "mixed_depth"
+[experiment]
+seeds = [0]
+plots = ["recall_0"]
+[analysis]
+metrics = ["f1_macro", "balanced_accuracy"]
+[data]
+dataset = "synthetic"
+partition = "iid"
+[federated]
+rounds = [3, 2, 1]
+participation = [1.0, 1.0, 1.0]
+[local]
+optimizer = "sgd"
+lr = 0.05
+[topology.cloud]
+edgeB = ["c6", "c7", "c8"]           # region B: 3 levels (cloud -> edge -> clients)
+[topology.cloud.regionA]             # region A: 4 levels (cloud -> region -> edges -> clients)
+edgeA1 = ["c1", "c2", "c3"]
+edgeA2 = ["c4", "c5"]
+[[attacks]]
+name = "scaling"
+on = "edges"
+count = 1
+params = { factor = 5 }
+[defence]
+level0 = { name = "median" }

@@ -152,6 +152,44 @@ shape = [10, 10]               # cloud → 10 edges → 10 clients per edge
 
 `shape = [50]` is flat FL with 50 clients; `shape = [4, 5, 5]` gives four levels.
 
+### (h) Five, six or more levels
+
+```toml
+extends = "configs/hfl/3L.toml"
+name = "6L"
+
+[topology]
+shape = [2, 3, 3, 3, 4]        # 6 levels: cloud -> 2 -> 3 -> 3 -> 3 -> 4 clients each
+
+[federated]
+rounds = [10, 1, 1, 1, 2]      # one value per server level (number of levels - 1)
+participation = [1.0, 1.0, 1.0, 1.0, 0.5]
+```
+
+### (i) Different depths in different regions
+
+Write the tree by name. Here region A has 4 levels and edge B is 3 levels deep, in the same federation:
+
+```toml
+extends = "configs/hfl/3L.toml"
+name = "mixed_depth"
+
+[federated]
+rounds = [10, 2, 1]
+participation = [1.0, 1.0, 1.0]
+
+[topology]                     # replaces the 3L tree
+
+[topology.cloud]
+edgeB = ["c6", "c7", "c8"]     # 3 levels: cloud -> edgeB -> clients
+
+[topology.cloud.regionA]       # 4 levels: cloud -> regionA -> edges -> clients
+edgeA1 = ["c1", "c2", "c3"]
+edgeA2 = ["c4", "c5"]
+```
+
+Settings in `[federated]` and `[defence]` are per **level number**: edgeB (level 1) uses the level-1 values, like regionA; edgeA1 and edgeA2 (level 2) use the level-2 values. `on = "edges"` means every server directly above clients, at any depth. A full example: `configs/examples/mixed_depth.toml`.
+
 ## 4. Changing any setting
 
 In the file, add only the section you need, for example:
@@ -198,14 +236,50 @@ In `results/<name>/`:
 | File | Contents |
 |---|---|
 | `report.md` | summary of the experiment, final results (clean vs attacked), effect of the attack |
-| `mr_by_round.png` | misclassification rate (MR) per round |
+| `mr_by_round.png`, `accuracy_by_round.png`, `loss_by_round.png` | per round, clean vs attacked (mean ± SD over seeds): shows improvement or degradation over training |
+| `attack_effect_by_round.png` | attacked minus clean, per round, for MR and ASR: above 0 = the attack is hurting at that round |
 | `asr_by_round.png` | attack success rate (ASR) per round, when the attack defines one |
 | `detection.png` | attacker detection (TPR/FPR) per level, when a defence is used |
 | `summary.csv` | final numbers with 95% confidence intervals |
 | `curves.csv` | every round of every run, for your own plots |
 | `runs/` | the raw logs of every run |
 
-## 7. Common errors
+## 7. Your own results
+
+**More built-in metrics,** computed after every round and plotted per round:
+
+```toml
+[analysis]
+metrics = ["f1_macro", "precision_macro", "balanced_accuracy"]
+```
+
+**Your own metric:**
+
+```bash
+python -m hierflsec new metric my_metric     # writes my_metric.py with an example
+```
+
+Edit the function (it receives the global model's predictions on the test set and returns `{column: value}`), then add to the config:
+
+```toml
+plugins = ["my_metric.py"]
+
+[analysis]
+metrics = ["my_metric"]
+```
+
+Its columns go to `curves.csv`, and each gets its own `<column>_by_round.png`.
+
+**Plot any logged column per round**, e.g. the recall of one class:
+
+```toml
+[experiment]
+plots = ["recall_3"]
+```
+
+**Your own analysis:** `curves.csv` (every round of every run), `per_run.csv` and the raw logs in `runs/` (per node: `nodes.csv`; per aggregation: `aggregations.csv`, `scores.csv`) can be read with pandas for any figure or table.
+
+## 8. Common errors
 
 - **Wrong attack or defence name:** the error lists the valid names.
 - **More attackers than available:** the error gives the number available.

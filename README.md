@@ -2,7 +2,7 @@
 
 *A security testbed for hierarchical federated learning (HFL).*
 
-PyTorch, any depth (flat FL, 3-level, 4-level, ...), attacks and defences as plug-ins at any level of the hierarchy, any dataset (images or any tabular/IoT CSV), and one command from a config file to a report.
+PyTorch, centralised ML, flat FL and HFL of any depth (5, 6 or more levels, or different depths in different regions), attacks and defences as plug-ins at any level of the hierarchy, any dataset (images or any tabular/IoT CSV), and one command from a config file to a report.
 
 ## Quick start (laptop or Colab)
 
@@ -62,6 +62,7 @@ Add `plugins = ["my_attack.py"]` to the config and use `name = "my_attack"`. An 
 | Defences | `fedavg`, `mds_kmeans` (MDS of Alqattan et al. 2025 + PCA + k-means filter); MDS analysis via `[analysis.mds]` |
 | Robust aggregation | `median`, `trimmed_mean`, `krum`, `multi_krum`, `bulyan`, `norm_clip`, `geomed` (RFA), `foolsgold` |
 | Data | `mnist`, `fashion-mnist`, `cifar10`, `synthetic`, `csv` (any tabular / IoT file: `[data.csv] path, label`) |
+| Metrics (`[analysis] metrics`) | `f1_macro`, `precision_macro`, `balanced_accuracy`, or your own (`python -m hierflsec new metric NAME`); accuracy, MR, loss, per-class recall and attack metrics are always logged |
 | Partitions | `iid`, `client_dirichlet`, `class_dirichlet`, `hierarchical` (one alpha per level), `fedartml` |
 
 **Planned:** inference-time attacks (AP, FGM, PGD, JSMA, ST, SA via ART), adversarial training, Neural Cleanse, clients in the overlap of two edges, real-device backends (Flower / FEDn).

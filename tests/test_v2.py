@@ -150,3 +150,50 @@ def test_cml_config_matches_2l_clients():
     assert c["federated"]["mode"] == "centralized" and c["federated"]["rounds"] == [20]
     from hierflsec.topology import build_topology
     assert len(build_topology(c).clients()) == 100
+
+
+def test_mixed_depth_and_six_levels_run(tmp_path):
+    from hierflsec.engine import Simulator
+    cfg = load_config(os.path.join(ROOT, "configs", "examples", "mixed_depth.toml"))
+    c = check_and_expand(cfg)
+    assert set(c["attacks"][0]["targets"]) <= {"edgeB", "edgeA1", "edgeA2"}     # edges at two depths
+    c["output"] = {"dir": str(tmp_path)}
+    _, ev = Simulator(c).run()
+    assert "f1_macro" in ev and "balanced_accuracy" in ev
+    six = {**cfg, "attacks": [], "topology": {"shape": [2, 2, 2, 2, 2]}, "output": {"dir": str(tmp_path)},
+           "federated": {"rounds": [1, 1, 1, 1, 1], "participation": [1, 1, 1, 1, 1]}}
+    sim = Simulator(six)
+    assert sim.depth == 6
+    sim.run()
+
+
+def test_user_metric_plugin_is_logged_and_plotted(tmp_path):
+    r = subprocess.run([sys.executable, "-m", "hierflsec", "new", "metric", "conf_metric"],
+                       cwd=tmp_path, env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    cfg = tmp_path / "m.toml"
+    cfg.write_text(textwrap.dedent('''
+        name = "m"
+        plugins = ["conf_metric.py"]
+        [experiment]
+        seeds = [0]
+        [analysis]
+        metrics = ["conf_metric"]
+        [data]
+        dataset = "synthetic"
+        partition = "iid"
+        [topology]
+        shape = [2, 2]
+        [federated]
+        rounds = [2, 1]
+        participation = [1.0, 1.0]
+        [local]
+        optimizer = "sgd"
+        lr = 0.05
+    '''))
+    r = subprocess.run([sys.executable, "-m", "hierflsec", "run", str(cfg), "--out", str(tmp_path / "res")],
+                       cwd=tmp_path, env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-1500:]
+    cur = pd.read_csv(tmp_path / "res" / "m" / "curves.csv")
+    assert {"acc_class0", "confidence"} <= set(cur.columns)
+    assert (tmp_path / "res" / "m" / "confidence_by_round.png").exists()
