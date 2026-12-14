@@ -1,0 +1,131 @@
+"""Tests for the v2 research interface: config loading, attacker placement, defences,
+CSV data, plugins and the one-command experiment runner."""
+import os, shutil, subprocess, sys, textwrap
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from hierflsec.config import load_config, check_and_expand, ConfigError   # noqa: E402
+from hierflsec.hooks import Context, DEFENCES                               # noqa: E402
+from hierflsec import defences as _d, attacks as _a                         # noqa: E402,F401
+
+HFL3 = os.path.join(ROOT, "configs", "hfl", "3L.toml")
+
+
+def _targets(cfg, **spec):
+    c = dict(cfg)
+    c["attacks"] = [{"name": "tlf_backdoor", **spec}]
+    return check_and_expand(c)["attacks"][0]["targets"]
+
+
+def test_distributed_alternates_regions():
+    t = _targets(load_config(HFL3), on="clients", fraction=0.05, placement="distributed")
+    assert t == ["client1", "client26", "client51", "client76", "client6"]
+
+
+def test_clustered_fills_one_edge_first():
+    t = _targets(load_config(HFL3), on="clients", count=6, placement="clustered")
+    assert t == ["client1", "client2", "client3", "client4", "client5", "client6"]
+
+
+def test_within_regions_takes_all_their_clients():
+    t = _targets(load_config(HFL3), on="clients", within=["region1", "region2"])
+    assert len(t) == 50 and set(t) == {f"client{i}" for i in range(1, 51)}
+
+
+def test_edges_by_fraction():
+    t = _targets(load_config(HFL3), on="edges", fraction=0.5, placement="clustered")
+    assert len(t) == 10 and all(x.startswith("server") for x in t)
+
+
+def test_unknown_names_give_helpful_errors():
+    cfg = load_config(HFL3)
+    with pytest.raises(ConfigError, match="available"):
+        check_and_expand({**cfg, "attacks": [{"name": "no_such_attack", "count": 1}]})
+    with pytest.raises(ConfigError, match="only 100 candidates"):
+        _targets(cfg, on="clients", count=101)
+
+
+def test_extends_and_overrides(tmp_path):
+    f = tmp_path / "child.toml"
+    f.write_text(f'extends = "{HFL3}"\nname = "child"\n[federated]\nrounds = [3, 1]\n')
+    c = load_config(str(f), {"local.lr": 0.5})
+    assert c["name"] == "child" and c["federated"]["rounds"] == [3, 1]
+    assert c["federated"]["participation"] == [1.0, 0.1]      # inherited
+    assert c["local"]["lr"] == 0.5 and c["data"]["dataset"] == "mnist"
+
+
+def _ctx():
+    return Context("s", 1, 0, 0, np.random.default_rng(0), 10, {"parent_weights": torch.zeros(20)})
+
+
+@pytest.mark.parametrize("name", ["median", "trimmed_mean", "krum", "multi_krum", "bulyan",
+                                  "norm_clip", "geomed", "foolsgold", "mds_kmeans", "fedavg"])
+def test_robust_defences_resist_one_outlier(name):
+    g = torch.Generator().manual_seed(0)
+    benign = [torch.ones(20) + 0.05 * torch.randn(20, generator=g) for _ in range(9)]
+    deltas = benign + [torch.full((20,), -50.0)]
+    names = [f"c{i}" for i in range(10)]
+    agg, info = DEFENCES[name](f=1).aggregate(_ctx(), deltas, [1] * 10, names)
+    assert agg.shape == (20,)
+    if name == "fedavg":
+        assert agg.mean() < 0              # FedAvg is pulled away by the outlier
+    elif name != "foolsgold":              # FoolsGold targets Sybils, not single outliers
+        assert (agg - 1).abs().max() < 1.0, name
+    if "scores" in info and name not in ("foolsgold",):
+        assert max(info["scores"], key=info["scores"].get) == "c9", name
+
+
+def test_csv_dataset(tmp_path):
+    from hierflsec.data import csv_dataset
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame(rng.normal(size=(300, 5)), columns=list("abcde"))
+    df["proto"] = rng.choice(["tcp", "udp"], 300)
+    df["label"] = rng.choice(["benign", "mirai", "gafgyt"], 300)
+    p = tmp_path / "iot.csv"; df.to_csv(p, index=False)
+    tr, te, meta = csv_dataset(str(p), "label", test_frac=0.2)
+    assert meta["n_classes"] == 3 and meta["classes"] == ["benign", "gafgyt", "mirai"]
+    assert meta["input"] == (7,)                           # 5 numeric + 2 one-hot
+    assert len(tr) + len(te) == 300 and abs(len(te) - 60) <= 3
+    assert abs(tr.tensors[0].mean()) < 0.1                 # standardised
+
+
+def test_template_plugins_load_and_run(tmp_path):
+    for kind in ("attack", "defence"):
+        r = subprocess.run([sys.executable, "-m", "hierflsec", "new", kind, f"student_{kind}"],
+                           cwd=tmp_path, env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+    cfg = tmp_path / "exp.toml"
+    cfg.write_text(textwrap.dedent('''
+        name = "plug"
+        plugins = ["student_attack.py", "student_defence.py"]
+        [experiment]
+        seeds = [0]
+        [data]
+        dataset = "synthetic"
+        partition = "iid"
+        [topology]
+        shape = [2, 3]
+        [federated]
+        rounds = [2, 1]
+        participation = [1.0, 1.0]
+        [local]
+        optimizer = "sgd"
+        lr = 0.05
+        [[attacks]]
+        name = "student_attack"
+        on = "clients"
+        count = 1
+        [defence]
+        level1 = { name = "student_defence" }
+    '''))
+    r = subprocess.run([sys.executable, "-m", "hierflsec", "run", str(cfg), "--out", str(tmp_path / "res")],
+                       cwd=tmp_path, env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = tmp_path / "res" / "plug"
+    s = pd.read_csv(out / "summary.csv")
+    assert list(s.variant) == ["clean", "attacked"]
+    assert (out / "report.md").exists() and (out / "mr_by_round.png").exists()

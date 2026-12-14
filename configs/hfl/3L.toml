@@ -1,0 +1,82 @@
+# 3-level HFL: cloud -> 20 edge servers -> 5 clients each. Copy this file, or `extends` it, and change what you need.
+name = "3L"
+seed = 0
+
+[data]
+dataset = "mnist"             # "mnist", "fashion-mnist", "cifar10" (or "synthetic" for tests)
+root = "./data"
+partition = "client_dirichlet"   # "iid", "client_dirichlet", "class_dirichlet", "hierarchical", "fedartml"
+alpha = 0.5                    # non-IID degree: smaller = more skewed (0.01 = 1-2 classes per client)
+
+[federated]
+rounds = [20, 2]
+participation = [1.0, 0.1]        # 10% of an edge's clients per edge round (ceil -> 1 of 5)
+sampling = "rotate"           # without repeats until every child has participated
+init_training = { source = "extra_partition" }   # data split into clients+1 parts; part 0 trains the cloud's initial model
+
+[topology.cloud0]
+"server10" = ["client1", "client2", "client3", "client4", "client5"]
+"server11" = ["client6", "client7", "client8", "client9", "client10"]
+"server12" = ["client11", "client12", "client13", "client14", "client15"]
+"server13" = ["client16", "client17", "client18", "client19", "client20"]
+"server14" = ["client21", "client22", "client23", "client24", "client25"]
+"server15" = ["client26", "client27", "client28", "client29", "client30"]
+"server16" = ["client31", "client32", "client33", "client34", "client35"]
+"server17" = ["client36", "client37", "client38", "client39", "client40"]
+"server18" = ["client41", "client42", "client43", "client44", "client45"]
+"server19" = ["client46", "client47", "client48", "client49", "client50"]
+"server110" = ["client51", "client52", "client53", "client54", "client55"]
+"server111" = ["client56", "client57", "client58", "client59", "client60"]
+"server112" = ["client61", "client62", "client63", "client64", "client65"]
+"server113" = ["client66", "client67", "client68", "client69", "client70"]
+"server114" = ["client71", "client72", "client73", "client74", "client75"]
+"server115" = ["client76", "client77", "client78", "client79", "client80"]
+"server116" = ["client81", "client82", "client83", "client84", "client85"]
+"server117" = ["client86", "client87", "client88", "client89", "client90"]
+"server118" = ["client91", "client92", "client93", "client94", "client95"]
+"server119" = ["client96", "client97", "client98", "client99", "client100"]
+
+[analysis.mds]
+enabled = true
+jsd_transform = "softmax"   
+
+[analysis.regions]          # 4 regions x 5 edges ; used by the spatial analysis
+region1 = ["server10", "server11", "server12", "server13", "server14"]
+region2 = ["server15", "server16", "server17", "server18", "server19"]
+region3 = ["server110", "server111", "server112", "server113", "server114"]
+region4 = ["server115", "server116", "server117", "server118", "server119"]
+
+[local]
+optimizer = "adam"            
+lr = 0.001
+epochs = 1                    # e.g. 1 for MNIST / Fashion-MNIST, 6 for CIFAR-10
+batch_size = 32               # e.g. 32 for MNIST / Fashion-MNIST, 64 for CIFAR-10
+
+[model]
+name = "auto"                 # MLP for tabular data, CNN for images
+
+[defence]
+level0 = { name = "fedavg" }
+level1 = { name = "fedavg" }
+
+# ---- Attacks: see configs/examples and `python -m hierflsec list`. Uncomment a block. ----
+# [[attacks]]
+# name = "tlf_backdoor"          # TLF: ART backdoor pattern, class c -> c+1
+# fraction = 0.1
+# params = { p = 1.0 }           # fraction of each client's data poisoned
+#
+# [[attacks]]
+# name = "label_flip_untargeted" # ULF: labels randomly permuted
+# targets = ["client1"]
+#
+# [[attacks]]
+# name = "sign_flip_client"      # CSF: client negates its weights
+# targets = ["client1"]
+#
+# [[attacks]]
+# name = "sign_flip_server"      # SSF: edge server negates its aggregated weights
+# targets = ["server10"]
+
+[output]
+dir = "runs"
+save_matrices = true

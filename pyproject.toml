@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hierflsec"
+version = "2.0.0.dev0"
+description = "A security testbed for hierarchical federated learning"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.2", "numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
+
+[project.optional-dependencies]
+images = ["torchvision>=0.17"]
+full = ["torchvision>=0.17", "adversarial-robustness-toolbox>=1.17", "fedartml>=0.1.10"]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["hierflsec*"]
+
+[tool.setuptools.package-data]
+hierflsec = ["templates/*.py"]

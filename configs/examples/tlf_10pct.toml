@@ -1,0 +1,13 @@
+# 3-level HFL on MNIST with 10% of the clients running TLF, spread over the edges.
+extends = "../hfl/3L.toml"
+name = "tlf_10pct"
+
+[experiment]
+seeds = [0]
+
+[[attacks]]
+name = "tlf_backdoor"
+on = "clients"
+fraction = 0.10
+placement = "distributed"
+params = { p = 1.0 }

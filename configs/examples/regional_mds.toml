@@ -1,0 +1,16 @@
+# Regional attack: every client under regions 1 and 2 runs TLF;
+# the MDS filter (PCA + k-means) is used at the cloud.
+extends = "../hfl/3L.toml"
+name = "regional_mds"
+
+[experiment]
+seeds = [0]
+
+[[attacks]]
+name = "tlf_backdoor"
+on = "clients"
+within = ["region1", "region2"]
+params = { p = 1.0 }
+
+[defence]
+level0 = { name = "mds_kmeans", on = "weights" }

@@ -1,0 +1,33 @@
+# Any tabular / IoT dataset from a CSV file (e.g. an intrusion-detection dataset).
+# Put the file next to this config, set the label column, and run.
+name = "iot_csv"
+
+[experiment]
+seeds = [0]
+
+[data]
+dataset = "csv"
+partition = "client_dirichlet"
+alpha = 0.5
+csv = { path = "my_iot_data.csv", label = "label", test_frac = 0.2, drop = [] }
+
+[topology]
+shape = [4, 5]
+
+[federated]
+rounds = [10, 2]
+participation = [1.0, 0.6]
+
+[local]
+epochs = 1
+batch_size = 64
+lr = 0.001
+optimizer = "adam"
+
+[[attacks]]
+name = "label_flip_untargeted"
+on = "clients"
+fraction = 0.2
+
+[defence]
+level0 = { name = "trimmed_mean", beta = 0.2 }

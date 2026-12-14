@@ -1,0 +1,37 @@
+# Runs in about a minute on a laptop or Colab CPU, no download.
+#   python -m hierflsec run configs/examples/quickstart.toml
+name = "quickstart"
+
+[experiment]
+seeds = [0, 1, 2]
+compare_clean = true          # also runs without attacks, so the report shows the attack's effect
+
+[data]
+dataset = "synthetic"
+partition = "client_dirichlet"
+alpha = 0.5                   # non-IID degree (smaller = more skewed)
+synthetic = { sep = 1.0 }     # class separation: smaller = harder task
+
+[topology]
+shape = [4, 5]                # cloud -> 4 edge servers -> 5 clients each (3 levels)
+
+[federated]
+rounds = [10, 2]              # 10 global rounds, 2 edge rounds per global round
+participation = [1.0, 0.6]    # fraction of children sampled at cloud / at each edge
+
+[local]
+epochs = 1
+batch_size = 32
+lr = 0.01
+optimizer = "sgd"
+
+[[attacks]]
+name = "backdoor"
+on = "clients"
+fraction = 0.2                # 20% of the clients
+placement = "distributed"     # spread over the edges ("clustered" = fill one edge first)
+params = { target = 0, p = 0.5 }
+
+[defence]
+level1 = { name = "fedavg" }  # at the edges
+level0 = { name = "fedavg" }  # at the cloud
