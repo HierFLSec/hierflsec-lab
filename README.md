@@ -77,6 +77,8 @@ Add `plugins = ["my_attack.py"]` to the config and use `name = "my_attack"`. An 
 | `configs/examples/regional_mds.toml` | regional attack with the MDS filter at the cloud |
 | `configs/examples/iot_csv.toml` | any tabular / IoT CSV file |
 
+**دليل الاستخدام بالعربي:** `docs/GUIDE_AR.md`
+
 ## Config sections
 
 | Section | What it sets |
