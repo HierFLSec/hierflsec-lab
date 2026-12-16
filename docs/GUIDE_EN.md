@@ -4,7 +4,7 @@
 
 **On Colab:** open `notebooks/HierFLSec_Colab.ipynb` and run the install cell. While the repository is private, it asks for a GitHub token.
 
-**On your computer:**
+**On your computer:** you need **Python 3.13 or 3.14** (tested with 3.13.18 and 3.14.11; avoid 3.14.1, which torchvision excludes) and Git.
 
 ```bash
 git clone https://github.com/HierFLSec/hierflsec-lab.git

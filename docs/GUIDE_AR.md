@@ -4,7 +4,7 @@
 
 **على Colab:** افتحوا `notebooks/HierFLSec_Colab.ipynb` وشغّلوا خلية التثبيت. ستطلب منكم token من GitHub ما دام المستودع خاصًا.
 
-**على الجهاز:**
+**على الجهاز:** تحتاجون **Python 3.13 أو 3.14** (اختُبر على 3.13.18 و3.14.11؛ تجنّبوا 3.14.1 لأن torchvision يستثنيه)، وGit.
 
 ```bash
 git clone https://github.com/HierFLSec/hierflsec-lab.git
