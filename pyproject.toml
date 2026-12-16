@@ -7,7 +7,7 @@ name = "hierflsec"
 version = "2.0.0.dev0"
 description = "A security testbed for hierarchical federated learning"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"   # tomllib
 dependencies = ["torch>=2.2", "numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
 
 [project.optional-dependencies]
