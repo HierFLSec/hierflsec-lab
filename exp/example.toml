@@ -1,0 +1,18 @@
+# Put your own experiment files in this folder (exp/).
+# Paths such as "configs/hfl/3L.toml" are found from the simulator's main folder.
+# Run from the main folder:   hierflsec run exp/example.toml
+# Results go to:              results/<name>/
+extends = "configs/hfl/3L.toml"
+name = "example_3L_tlf"
+
+[experiment]
+seeds = [0]
+
+[federated]
+rounds = [5, 2]                # short run; the full setting is [20, 2]
+
+[[attacks]]
+name = "tlf_backdoor"
+on = "clients"
+fraction = 0.10
+placement = "distributed"

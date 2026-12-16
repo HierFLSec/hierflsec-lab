@@ -44,6 +44,18 @@ def _merge(base, over):
     return out
 
 
+def _resolve(p, base_dir):
+    """A path in a config: absolute; else relative to the config file; else relative to the
+    folder you run from (so files in exp/ can write  extends = "configs/hfl/3L.toml")."""
+    if os.path.isabs(p):
+        return p
+    here = os.path.join(base_dir, p)
+    if os.path.exists(here):
+        return here
+    cwd = os.path.abspath(p)
+    return cwd if os.path.exists(cwd) else here
+
+
 def load_plugins(paths, base_dir="."):
     """Import user files that register attacks/defences (via @register_attack / @register_defence)."""
     for p in paths or []:
@@ -64,11 +76,13 @@ def load_config(path, overrides=None):
     base_dir = os.path.dirname(path)
     if "extends" in cfg:
         parent = cfg.pop("extends")
-        parent = parent if os.path.isabs(parent) else os.path.join(base_dir, parent)
+        parent = _resolve(parent, base_dir)
+        if not os.path.exists(parent):
+            raise ConfigError(f"extends: file not found: {parent}")
         cfg = _merge(load_config(parent, None), cfg)
         cfg.pop("_expanded", None)
-    # plugin paths are relative to the file that names them
-    cfg["plugins"] = [p if os.path.isabs(p) else os.path.join(base_dir, p) for p in cfg.get("plugins", [])]
+    # plugin paths: relative to the file that names them, else to the folder you run from
+    cfg["plugins"] = [_resolve(p, base_dir) for p in cfg.get("plugins", [])]
     for k, v in (overrides or {}).items():
         set_key(cfg, k, v)
     cfg.setdefault("seed", 0)

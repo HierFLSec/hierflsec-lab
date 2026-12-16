@@ -102,13 +102,15 @@ git pull
 
 ## ٣. الطريقة: ملف تجربة صغير
 
-لكل تجربة، اكتبوا ملفًا صغيرًا في المجلد الرئيسي للمستودع، يبدأ بسطر `extends` ليرث المعمارية، ثم أضيفوا فقط ما تريدون تغييره.
+لكل تجربة، اكتبوا ملفًا صغيرًا في مجلد **`exp/`** (فيه مثال جاهز: `exp/example.toml`). يبدأ الملف بسطر `extends` ليرث المعمارية، ثم أضيفوا فقط ما تريدون تغييره. المسارات مثل `configs/hfl/3L.toml` تُقرأ من المجلد الرئيسي للمحاكي، فاكتبوها كما في الأمثلة أدناه.
+
+شغّلوا كل الأوامر **من المجلد الرئيسي** (`hierflsec-lab`). النتائج تُحفظ دائمًا في `results/<name>/`، حيث `<name>` هو قيمة `name` في ملفكم.
 
 قبل التشغيل، تأكدوا دائمًا من الملف بأمر `check`. يفحص الأسماء ويعرض من هم المهاجمون، بدون تدريب:
 
 ```bash
-python -m hierflsec check my_exp.toml
-python -m hierflsec run   my_exp.toml
+python -m hierflsec check exp/my_exp.toml
+python -m hierflsec run   exp/my_exp.toml
 ```
 
 ### (أ) بدون هجوم وبدون دفاع
@@ -268,7 +270,7 @@ seeds = [0, 1, 2]              # تكرار التجربة 3 مرات للحصو
 أو من سطر الأوامر بدون تعديل الملف:
 
 ```bash
-python -m hierflsec run my_exp.toml --seeds 0 1 2 --set data.alpha=0.1
+python -m hierflsec run exp/my_exp.toml --seeds 0 1 2 --set data.alpha=0.1
 ```
 
 **لتجربة سريعة:** قللوا الجولات، مثلًا `--set federated.rounds=[3,1]`. التشغيل الكامل على MNIST قد يأخذ ربع ساعة أو أكثر على CPU.
@@ -330,7 +332,7 @@ python -m hierflsec new attack my_attack       # أو: new defence my_defence
 **٣. اربطوه بملف التجربة:**
 
 ```toml
-plugins = ["my_attack.py"]          # المسار نسبةً إلى ملف التجربة
+plugins = ["my_attack.py"]          # بجانب ملف التجربة في exp/، أو في المجلد الرئيسي
 
 [[attacks]]
 name = "my_attack"
@@ -339,7 +341,7 @@ fraction = 0.1
 params = { target = 7 }
 ```
 
-**٤. شغّلوا** بأمر `python -m hierflsec run my_exp.toml`. يظهر مقياس هجومكم (من `evaluate`) في التقرير، للحالة النظيفة والمهاجَمة، مع رسم لكل جولة.
+**٤. شغّلوا** بأمر `python -m hierflsec run exp/my_exp.toml`. يظهر مقياس هجومكم (من `evaluate`) في التقرير، للحالة النظيفة والمهاجَمة، مع رسم لكل جولة.
 
 **مثال كامل للبدء منه:** `examples/plugins/my_backdoor.py` (هجوم backdoor بنمط خاص، يعمل على الصور والبيانات الجدولية)، وملف إعداداته `configs/examples/plugin_backdoor.toml`. ولاستخدام أداة مثل ART، استوردوها داخل ملفكم، مثل `from art.attacks.poisoning.perturbations import add_pattern_bd`.
 

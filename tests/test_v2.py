@@ -207,3 +207,10 @@ def test_example_plugin_backdoor_runs(tmp_path):
     assert r.returncode == 0, r.stderr[-1500:]
     s = pd.read_csv(tmp_path / "plugin_backdoor" / "summary.csv").set_index("variant")
     assert s.loc["attacked", "final_my_asr"] > s.loc["clean", "final_my_asr"]
+
+
+def test_exp_folder_paths_resolve_from_main_folder(tmp_path, monkeypatch):
+    monkeypatch.chdir(ROOT)
+    c = check_and_expand(load_config(os.path.join(ROOT, "exp", "example.toml")))
+    assert c["name"] == "example_3L_tlf" and c["data"]["dataset"] == "mnist"
+    assert len(c["attacks"][0]["targets"]) == 10

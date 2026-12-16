@@ -102,13 +102,15 @@ So one study can compare **CML → FL (2L) → HFL (3L, 4L)** with the same clie
 
 ## 3. How: one small experiment file
 
-For each experiment, write a small file in the repository's main folder. It starts with `extends` to inherit an architecture, then states only what you change.
+For each experiment, write a small file in the **`exp/`** folder (there is an example, `exp/example.toml`). It starts with `extends` to inherit an architecture, then states only what you change. Paths like `configs/hfl/3L.toml` are found from the simulator's main folder, so write them as in the examples below.
+
+Run every command **from the main folder** (`hierflsec-lab`). Results always go to `results/<name>/`, where `<name>` is the `name` in your file.
 
 Always check the file before running. `check` validates every name and shows who the attackers are, without training:
 
 ```bash
-python -m hierflsec check my_exp.toml
-python -m hierflsec run   my_exp.toml
+python -m hierflsec check exp/my_exp.toml
+python -m hierflsec run   exp/my_exp.toml
 ```
 
 ### (a) No attack, no defence
@@ -268,7 +270,7 @@ seeds = [0, 1, 2]              # repeat 3 times for a mean and a confidence inte
 Or from the command line, without editing the file:
 
 ```bash
-python -m hierflsec run my_exp.toml --seeds 0 1 2 --set data.alpha=0.1
+python -m hierflsec run exp/my_exp.toml --seeds 0 1 2 --set data.alpha=0.1
 ```
 
 **For a quick try:** reduce the rounds, e.g. `--set federated.rounds=[3,1]`. A full MNIST run can take a quarter of an hour or more on a CPU.
@@ -330,7 +332,7 @@ Use `ctx.rng` for any randomness (runs stay reproducible) and `self.params` for 
 **3. Link it in the experiment file:**
 
 ```toml
-plugins = ["my_attack.py"]          # path relative to the experiment file
+plugins = ["my_attack.py"]          # next to the experiment file in exp/, or in the main folder
 
 [[attacks]]
 name = "my_attack"
@@ -339,7 +341,7 @@ fraction = 0.1
 params = { target = 7 }
 ```
 
-**4. Run** with `python -m hierflsec run my_exp.toml`. Your attack's metric (from `evaluate`) appears in the report, for clean and attacked, with a figure per round.
+**4. Run** with `python -m hierflsec run exp/my_exp.toml`. Your attack's metric (from `evaluate`) appears in the report, for clean and attacked, with a figure per round.
 
 **A complete example to start from:** `examples/plugins/my_backdoor.py` (a backdoor with its own trigger; works on images and tabular data) and its config `configs/examples/plugin_backdoor.toml`. To use a tool such as ART, import it inside your file, e.g. `from art.attacks.poisoning.perturbations import add_pattern_bd`.
 
