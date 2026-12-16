@@ -10,6 +10,9 @@ readme = "README.md"
 requires-python = ">=3.11"   # tomllib
 dependencies = ["torch>=2.2", "numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
 
+[project.scripts]
+hierflsec = "hierflsec.__main__:main"
+
 [project.optional-dependencies]
 images = ["torchvision>=0.17"]
 full = ["torchvision>=0.17", "adversarial-robustness-toolbox>=1.17", "fedartml>=0.1.10"]
