@@ -1,22 +1,81 @@
 # دليل الاستخدام: تشغيل أي معمارية، مع هجوم أو بدونه، ومع دفاع أو بدونه
 
-## ١. التثبيت
+## ١. التثبيت من الصفر
 
-**على Colab:** افتحوا `notebooks/HierFLSec_Colab.ipynb` وشغّلوا خلية التثبيت. ستطلب منكم token من GitHub ما دام المستودع خاصًا.
+نفّذوا الخطوات من ١.١ إلى ١.٦ مرة واحدة على كل جهاز. أي لابتوب يكفي، ولا حاجة لـ GPU.
 
-**على الجهاز:** تحتاجون **Python 3.13 أو 3.14** (اختُبر على 3.13.18 و3.14.11؛ تجنّبوا 3.14.1 لأن torchvision يستثنيه)، وGit.
+### ١.١ الحصول على صلاحية
+يضيف المشرف حسابكم في GitHub إلى المستودع، فتقبلون الدعوة التي تصل بالبريد.
+
+### ١.٢ تثبيت Python 3.14
+- **Windows:** ثبّتوا **Python install manager** من Microsoft Store (أو من python.org/downloads). ثم **أغلقوا الـ terminal (PowerShell) وافتحوه من جديد**، واكتبوا `python --version`. وافقوا إن عرض تثبيت إصدار أو إضافة مجلد إلى PATH.
+- **Mac:** حمّلوا من python.org/downloads ملف تثبيت macOS لأحدث Python 3.14 وشغّلوه. وتأكدوا بأمر `python3 --version`.
+
+يجب أن يظهر `Python 3.14.x` (أي إصدار من 3.14 ما عدا 3.14.1، و3.13 يعمل أيضًا).
+
+### ١.٣ تثبيت Git
+- **Windows:** في PowerShell اكتبوا `winget install --id Git.Git -e`، أو حمّلوه من git-scm.com واضغطوا Next بالإعدادات الافتراضية.
+- **Mac:** اكتبوا `git --version`، وإن لم يكن مثبّتًا يعرض macOS تثبيته.
+
+أغلقوا الـ terminal وافتحوه من جديد، ثم تأكدوا بأمر `git --version`.
+
+### ١.٤ تحميل المحاكي
+ضعوه في **مجلدكم الشخصي** (لا يحتاج صلاحية مدير، وخارج OneDrive):
 
 ```bash
+cd ~                       # في Windows PowerShell: cd $HOME
 git clone https://github.com/HierFLSec/hierflsec-lab.git
 cd hierflsec-lab
-pip install -e ".[full]"
 ```
 
-للتأكد أن كل شيء يعمل (دقيقة تقريبًا، بدون تحميل بيانات):
+المستودع خاص، فيطلب Git تسجيل الدخول في GitHub مرة واحدة: نافذة متصفح في Windows، وفي Mac اسم المستخدم مع personal access token مكان كلمة السر.
 
+### ١.٥ إنشاء البيئة والتثبيت
+البيئة الافتراضية (virtual environment) تفصل مكتبات المحاكي عن باقي الجهاز. التثبيت يأخذ بضع دقائق لأنه يحمّل PyTorch.
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[full]"
+```
+
+**Mac:**
 ```bash
-python -m hierflsec run configs/examples/quickstart.toml
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[full]"
 ```
+
+### ١.٦ أول تشغيل (دقيقة تقريبًا)
+**Windows:**
+```powershell
+.venv\Scripts\python -m hierflsec run configs/examples/quickstart.toml
+explorer results\quickstart
+```
+**Mac:**
+```bash
+.venv/bin/python -m hierflsec run configs/examples/quickstart.toml
+open results/quickstart
+```
+افتحوا `report.md` والصور.
+
+**في باقي الدليل** `python -m hierflsec ...` تعني `.venv\Scripts\python -m hierflsec ...` في Windows، و`.venv/bin/python -m hierflsec ...` في Mac، من داخل مجلد `hierflsec-lab`. (أو فعّلوا البيئة مرة في كل terminal: `.venv\Scripts\activate` أو `source .venv/bin/activate`، فيعمل `python` مباشرة.)
+
+### ١.٧ تحميل التحديثات
+```bash
+cd ~/hierflsec-lab         # في Windows: cd $HOME\hierflsec-lab
+git pull
+```
+
+### ١.٨ مشاكل التثبيت
+| ما يظهر | الحل |
+|---|---|
+| `python --version` لا يطبع شيئًا، أو `py` غير معروف (Windows) | Python غير مثبّت بعد، وهذا `python` مجرد اختصار لـ Microsoft Store. نفّذوا الخطوة ١.٢. |
+| `git` غير معروف | نفّذوا الخطوة ١.٣، ثم أغلقوا الـ terminal وافتحوه من جديد. |
+| "Access denied" أو طلب صلاحية مدير | تكتبون في `C:\`؛ استخدموا المجلد الشخصي (الخطوة ١.٤). |
+| "running scripts is disabled" عند التفعيل | استخدموا المسار الكامل `.venv\Scripts\python ...` بدل التفعيل. |
+| `destination path already exists` عند `git clone` | يوجد مجلد `hierflsec-lab` مسبقًا؛ احذفوه أو غيّروا اسمه. |
+
+**أو على Colab:** افتحوا `notebooks/HierFLSec_Colab.ipynb` وشغّلوا خلية التثبيت، وستطلب token من GitHub ما دام المستودع خاصًا. جلسات Colab تنفصل بعد فترة، فهو مناسب للتجارب القصيرة أكثر من التجارب الكاملة.
 
 ## ٢. المعماريات الجاهزة
 

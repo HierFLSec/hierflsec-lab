@@ -1,22 +1,81 @@
 # User guide: run any architecture, with or without an attack, with or without a defence
 
-## 1. Install
+## 1. Install, from zero
 
-**On Colab:** open `notebooks/HierFLSec_Colab.ipynb` and run the install cell. While the repository is private, it asks for a GitHub token.
+Do steps 1.1–1.6 once on each computer. A laptop is fine; no GPU is needed.
 
-**On your computer:** you need **Python 3.13 or 3.14** (tested with 3.13.18 and 3.14.11; avoid 3.14.1, which torchvision excludes) and Git.
+### 1.1 Get access
+Your supervisor adds your GitHub account to the repository; accept the invitation that arrives by e-mail.
+
+### 1.2 Install Python 3.14
+- **Windows:** install **Python install manager** from the Microsoft Store (or from python.org/downloads). Then **close and reopen** the terminal (PowerShell) and type `python --version`. Accept if it offers to install a runtime or to add a folder to PATH.
+- **Mac:** download the macOS installer of the latest Python 3.14 from python.org/downloads and run it. Check with `python3 --version`.
+
+You should see `Python 3.14.x` (any 3.14 except 3.14.1; 3.13 also works).
+
+### 1.3 Install Git
+- **Windows:** in PowerShell, `winget install --id Git.Git -e`, or download it from git-scm.com and click Next with the default options.
+- **Mac:** type `git --version`; if Git is missing, macOS offers to install it.
+
+Close and reopen the terminal, then check with `git --version`.
+
+### 1.4 Download the simulator
+Put it in your **home folder** (no administrator rights needed, outside OneDrive):
 
 ```bash
+cd ~                       # Windows PowerShell: cd $HOME
 git clone https://github.com/HierFLSec/hierflsec-lab.git
 cd hierflsec-lab
-pip install -e ".[full]"
 ```
 
-Check that everything works (about a minute, no data download):
+The repository is private, so Git asks you to sign in to GitHub once (a browser window on Windows; on Mac use your GitHub user name and a personal access token as the password).
 
+### 1.5 Create the environment and install
+A virtual environment keeps the simulator's packages separate from the rest of your computer. Installation takes a few minutes (it downloads PyTorch).
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[full]"
+```
+
+**Mac:**
 ```bash
-python -m hierflsec run configs/examples/quickstart.toml
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[full]"
 ```
+
+### 1.6 First run (about a minute)
+**Windows:**
+```powershell
+.venv\Scripts\python -m hierflsec run configs/examples/quickstart.toml
+explorer results\quickstart
+```
+**Mac:**
+```bash
+.venv/bin/python -m hierflsec run configs/examples/quickstart.toml
+open results/quickstart
+```
+Open `report.md` and the figures.
+
+**In the rest of this guide** `python -m hierflsec ...` means `.venv\Scripts\python -m hierflsec ...` on Windows and `.venv/bin/python -m hierflsec ...` on Mac, run from the `hierflsec-lab` folder. (Or activate the environment once per terminal: `.venv\Scripts\activate` / `source .venv/bin/activate`, then plain `python` works.)
+
+### 1.7 Getting updates
+```bash
+cd ~/hierflsec-lab         # Windows: cd $HOME\hierflsec-lab
+git pull
+```
+
+### 1.8 Setup problems
+| What you see | What to do |
+|---|---|
+| `python --version` prints nothing, or `py` is not recognised (Windows) | Python is not installed yet: that `python` is only a Microsoft Store shortcut. Do step 1.2. |
+| `git` is not recognised | Do step 1.3, then close and reopen the terminal. |
+| "Access denied" or an administrator prompt | You are writing to `C:\`; use your home folder (step 1.4). |
+| "running scripts is disabled" when activating | Use the full path `.venv\Scripts\python ...` instead of activating. |
+| `destination path already exists` on `git clone` | A `hierflsec-lab` folder is already there; delete or rename it. |
+
+**On Colab instead:** open `notebooks/HierFLSec_Colab.ipynb` and run the install cell; it asks for a GitHub token while the repository is private. Colab sessions disconnect after a while, so it suits short trials more than full experiments.
 
 ## 2. Ready-made architectures
 
