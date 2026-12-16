@@ -49,12 +49,12 @@ python3 -m venv .venv
 **Windows:**
 ```powershell
 .venv\Scripts\python -m hierflsec run configs/examples/quickstart.toml
-explorer results\quickstart
+explorer results          # open the newest folder, e.g. 2026-12-16_1314_quickstart
 ```
 **Mac:**
 ```bash
 .venv/bin/python -m hierflsec run configs/examples/quickstart.toml
-open results/quickstart
+open results              # open the newest folder, e.g. 2026-12-16_1314_quickstart
 ```
 Open `report.md` and the figures.
 
@@ -104,7 +104,9 @@ So one study can compare **CML → FL (2L) → HFL (3L, 4L)** with the same clie
 
 For each experiment, write a small file in the **`exp/`** folder (there is an example, `exp/example.toml`). It starts with `extends` to inherit an architecture, then states only what you change. Paths like `configs/hfl/3L.toml` are found from the simulator's main folder, so write them as in the examples below.
 
-Run every command **from the main folder** (`hierflsec-lab`). Results always go to `results/<name>/`, where `<name>` is the `name` in your file.
+Run every command **from the main folder** (`hierflsec-lab`).
+
+**Naming.** Give each experiment a `name` that says *what* it is, in this order: architecture, attack and its percentage, defence, data. For example `3L_tlf10_median_mnist` (3 levels, TLF on 10% of clients, median, MNIST) or `CML_clean_mnist`. The simulator adds *when*: results go to `results/<date>_<time>_<name>/`, e.g. `results/2026-12-16_1314_3L_tlf10_median_mnist/`. Folders therefore sort by date, and running the same file again never overwrites earlier results. (`[experiment] timestamp = false` gives plain `results/<name>/`.)
 
 Always check the file before running. `check` validates every name and shows who the attackers are, without training:
 
@@ -292,7 +294,7 @@ python -m hierflsec list
 
 ## 6. Where are the results?
 
-In `results/<name>/`:
+In `results/<date>_<time>_<name>/`:
 
 | File | Contents |
 |---|---|

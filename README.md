@@ -11,7 +11,7 @@ pip install -e ".[full]"                                    # or open notebooks/
 python -m hierflsec run configs/examples/quickstart.toml     # clean vs attacked, about a minute
 ```
 
-The results folder `results/quickstart/` holds `report.md` (setting, final metrics clean vs attacked with 95% CI, the attack's effect), figures per round (MR, ASR, detection), `summary.csv`, `per_run.csv`, `curves.csv` and the raw logs of every run.
+The results folder `results/<date>_<time>_quickstart/` holds `report.md` (setting, final metrics clean vs attacked with 95% CI, the attack's effect), figures per round (MR, ASR, detection), `summary.csv`, `per_run.csv`, `curves.csv` and the raw logs of every run.
 
 ## 1. Anyone writes a config, runs it, gets results
 

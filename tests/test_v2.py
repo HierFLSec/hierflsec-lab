@@ -125,7 +125,7 @@ def test_template_plugins_load_and_run(tmp_path):
     r = subprocess.run([sys.executable, "-m", "hierflsec", "run", str(cfg), "--out", str(tmp_path / "res")],
                        cwd=tmp_path, env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
-    out = tmp_path / "res" / "plug"
+    out = next((tmp_path / "res").glob("*_plug"))
     s = pd.read_csv(out / "summary.csv")
     assert list(s.variant) == ["clean", "attacked"]
     assert (out / "report.md").exists() and (out / "mr_by_round.png").exists()
@@ -194,9 +194,10 @@ def test_user_metric_plugin_is_logged_and_plotted(tmp_path):
     r = subprocess.run([sys.executable, "-m", "hierflsec", "run", str(cfg), "--out", str(tmp_path / "res")],
                        cwd=tmp_path, env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
-    cur = pd.read_csv(tmp_path / "res" / "m" / "curves.csv")
+    m = next((tmp_path / "res").glob("*_m"))
+    cur = pd.read_csv(m / "curves.csv")
     assert {"acc_class0", "confidence"} <= set(cur.columns)
-    assert (tmp_path / "res" / "m" / "confidence_by_round.png").exists()
+    assert (m / "confidence_by_round.png").exists()
 
 
 def test_example_plugin_backdoor_runs(tmp_path):
@@ -205,12 +206,22 @@ def test_example_plugin_backdoor_runs(tmp_path):
                         "--seeds", "0", "--set", "federated.rounds=[3,1]", "--out", str(tmp_path)],
                        env={**os.environ, "PYTHONPATH": ROOT}, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
-    s = pd.read_csv(tmp_path / "plugin_backdoor" / "summary.csv").set_index("variant")
+    s = pd.read_csv(next(tmp_path.glob("*_plugin_backdoor")) / "summary.csv").set_index("variant")
     assert s.loc["attacked", "final_my_asr"] > s.loc["clean", "final_my_asr"]
 
 
 def test_exp_folder_paths_resolve_from_main_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(ROOT)
     c = check_and_expand(load_config(os.path.join(ROOT, "exp", "example.toml")))
-    assert c["name"] == "example_3L_tlf" and c["data"]["dataset"] == "mnist"
+    assert c["name"] == "3L_tlf10_fedavg_mnist" and c["data"]["dataset"] == "mnist"
     assert len(c["attacks"][0]["targets"]) == 10
+
+
+
+def test_result_folder_has_date_and_never_overwrites(tmp_path):
+    import re
+    from hierflsec.experiment import _result_dir
+    a = _result_dir(str(tmp_path), "3L_tlf10")
+    b = _result_dir(str(tmp_path), "3L_tlf10")
+    assert a != b and re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{4,6}_3L_tlf10", os.path.basename(a))
+    assert os.path.basename(_result_dir(str(tmp_path), "fixed", timestamp=False)) == "fixed"

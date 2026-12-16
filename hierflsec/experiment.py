@@ -5,7 +5,8 @@
 [experiment] in the config (all optional):
     seeds         = [0, 1, 2]     runs per variant (default: [seed])
     compare_clean = true          also run the same setting WITHOUT attacks, to show the effect
-    out           = "results"     parent folder; results go to <out>/<name>/
+    out           = "results"     parent folder; results go to <out>/<YYYY-MM-DD_HHMM>_<name>/
+    timestamp     = true          false: <out>/<name>/ (overwritten by the next run)
     plots         = ["recall_3"]  any extra column of global.csv to plot per round
 
 Output folder:
@@ -45,12 +46,27 @@ def _variants(cfg):
     return v
 
 
+def _result_dir(parent, name, timestamp=True):
+    """results/<YYYY-MM-DD_HHMM>_<name>/ : sorts by date, never overwrites an earlier run.
+    With [experiment] timestamp = false: results/<name>/ (overwritten by the next run)."""
+    import time
+    if not timestamp:
+        d = os.path.join(parent, name)
+    else:
+        stamp = time.strftime("%Y-%m-%d_%H%M")
+        d = os.path.join(parent, f"{stamp}_{name}")
+        if os.path.exists(d):                       # same minute: add seconds
+            d = os.path.join(parent, f"{time.strftime('%Y-%m-%d_%H%M%S')}_{name}")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def run_experiment(cfg, out=None, quiet=True):
     cfg = check_and_expand(cfg)
     exp = cfg.get("experiment", {})
     seeds = exp.get("seeds", [cfg.get("seed", 0)])
-    out_dir = os.path.join(out or exp.get("out", "results"), cfg.get("name", "experiment"))
-    os.makedirs(out_dir, exist_ok=True)
+    out_dir = _result_dir(out or exp.get("out", "results"), cfg.get("name", "experiment"),
+                          exp.get("timestamp", True))
     rows, curves = [], []
     for var, vcfg in _variants(cfg).items():
         for s in seeds:

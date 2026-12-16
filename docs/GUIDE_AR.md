@@ -49,12 +49,12 @@ python3 -m venv .venv
 **Windows:**
 ```powershell
 .venv\Scripts\python -m hierflsec run configs/examples/quickstart.toml
-explorer results\quickstart
+explorer results          # افتحوا أحدث مجلد، مثل 2026-12-16_1314_quickstart
 ```
 **Mac:**
 ```bash
 .venv/bin/python -m hierflsec run configs/examples/quickstart.toml
-open results/quickstart
+open results              # افتحوا أحدث مجلد، مثل 2026-12-16_1314_quickstart
 ```
 افتحوا `report.md` والصور.
 
@@ -104,7 +104,9 @@ git pull
 
 لكل تجربة، اكتبوا ملفًا صغيرًا في مجلد **`exp/`** (فيه مثال جاهز: `exp/example.toml`). يبدأ الملف بسطر `extends` ليرث المعمارية، ثم أضيفوا فقط ما تريدون تغييره. المسارات مثل `configs/hfl/3L.toml` تُقرأ من المجلد الرئيسي للمحاكي، فاكتبوها كما في الأمثلة أدناه.
 
-شغّلوا كل الأوامر **من المجلد الرئيسي** (`hierflsec-lab`). النتائج تُحفظ دائمًا في `results/<name>/`، حيث `<name>` هو قيمة `name` في ملفكم.
+شغّلوا كل الأوامر **من المجلد الرئيسي** (`hierflsec-lab`).
+
+**التسمية.** أعطوا كل تجربة اسمًا (`name`) يقول *ماذا* فيها، بهذا الترتيب: المعمارية، ثم الهجوم ونسبته، ثم الدفاع، ثم البيانات. مثل `3L_tlf10_median_mnist` (3 مستويات، TLF على 10% من العملاء، دفاع median، بيانات MNIST)، أو `CML_clean_mnist`. والمحاكي يضيف *متى* تلقائيًا: تُحفظ النتائج في `results/<التاريخ>_<الوقت>_<name>/`، مثل `results/2026-12-16_1314_3L_tlf10_median_mnist/`. فتترتب المجلدات حسب التاريخ، وإعادة تشغيل نفس الملف لا تمسح النتائج السابقة أبدًا. (`[experiment] timestamp = false` يعطي `results/<name>/` فقط.)
 
 قبل التشغيل، تأكدوا دائمًا من الملف بأمر `check`. يفحص الأسماء ويعرض من هم المهاجمون، بدون تدريب:
 
@@ -292,7 +294,7 @@ python -m hierflsec list
 
 ## ٦. أين النتائج؟
 
-في `results/<name>/`:
+في `results/<التاريخ>_<الوقت>_<name>/`:
 
 | الملف | المحتوى |
 |---|---|
