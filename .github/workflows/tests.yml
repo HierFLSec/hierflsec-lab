@@ -1,0 +1,28 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "0"          # catch code that assumes UTF-8 is the default (Arabic Windows uses cp1256)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[full,dev]" --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Tests
+        run: python -m pytest -q tests
+      - name: Quickstart (end to end)
+        run: hierflsec run configs/examples/quickstart.toml --seeds 0
