@@ -382,4 +382,4 @@ plots = ["recall_3"]
 
 - **Wrong attack or defence name:** the error lists the valid names.
 - **More attackers than available:** the error gives the number available.
-- **The `extends` path** is relative to the experiment file itself.
+- **The `extends` path** is relative to the experiment file itself. Write paths with `/` (`configs/hfl/3L.toml`), also on Windows: a `\` inside "double quotes" gives `Unescaped '\' in a string`. For a full Windows path use single quotes: `extends = 'C:\Users\me\hierflsec-lab\configs\hfl\3L.toml'`.

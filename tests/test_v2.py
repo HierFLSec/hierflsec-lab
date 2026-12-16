@@ -51,7 +51,7 @@ def test_unknown_names_give_helpful_errors():
 
 def test_extends_and_overrides(tmp_path):
     f = tmp_path / "child.toml"
-    f.write_text(f'extends = "{HFL3}"\nname = "child"\n[federated]\nrounds = [3, 1]\n')
+    f.write_text(f"extends = '{HFL3}'\nname = \"child\"\n[federated]\nrounds = [3, 1]\n")   # literal string: Windows backslashes
     c = load_config(str(f), {"local.lr": 0.5})
     assert c["name"] == "child" and c["federated"]["rounds"] == [3, 1]
     assert c["federated"]["participation"] == [1.0, 0.1]      # inherited
