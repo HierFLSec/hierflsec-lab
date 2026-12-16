@@ -4,8 +4,8 @@
 
 Do steps 1.1–1.6 once on each computer. A laptop is fine; no GPU is needed.
 
-### 1.1 Get access
-Your supervisor adds your GitHub account to the repository; accept the invitation that arrives by e-mail.
+### 1.1 Access
+The repository is public (MIT licence): no invitation, account or token is needed to download and use it. Its page: https://github.com/HierFLSec/hierflsec-lab
 
 ### 1.2 Install Python 3.14
 - **Windows:** install **Python install manager** from the Microsoft Store (or from python.org/downloads). Then **close and reopen** the terminal (PowerShell) and type `python --version`. Accept if it offers to install a runtime or to add a folder to PATH.
@@ -28,7 +28,7 @@ git clone https://github.com/HierFLSec/hierflsec-lab.git
 cd hierflsec-lab
 ```
 
-The repository is private, so Git asks you to sign in to GitHub once (a browser window on Windows; on Mac use your GitHub user name and a personal access token as the password).
+No Git? Use **Code → Download ZIP** on the repository page, extract it into your home folder and rename the folder to `hierflsec-lab`. (With Git, or GitHub Desktop, later updates are one `git pull` or one click; with a ZIP you download again.)
 
 ### 1.5 Create the environment and install
 A virtual environment keeps the simulator's packages separate from the rest of your computer. Installation takes a few minutes (it downloads PyTorch).
@@ -75,7 +75,7 @@ git pull
 | "running scripts is disabled" when activating | Use the full path `.venv\Scripts\python ...` instead of activating. |
 | `destination path already exists` on `git clone` | A `hierflsec-lab` folder is already there; delete or rename it. |
 
-**On Colab instead:** open `notebooks/HierFLSec_Colab.ipynb` and run the install cell; it asks for a GitHub token while the repository is private. Colab sessions disconnect after a while, so it suits short trials more than full experiments.
+**On Colab instead:** open the notebook directly from https://colab.research.google.com/github/HierFLSec/hierflsec-lab/blob/main/notebooks/HierFLSec_Colab.ipynb and run its cells from the top. Colab sessions disconnect after a while, so it suits short trials more than full experiments; save `results/` to Google Drive if you want to keep them.
 
 ## 2. Ready-made architectures
 

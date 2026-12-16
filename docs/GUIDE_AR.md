@@ -4,8 +4,8 @@
 
 نفّذوا الخطوات من ١.١ إلى ١.٦ مرة واحدة على كل جهاز. أي لابتوب يكفي، ولا حاجة لـ GPU.
 
-### ١.١ الحصول على صلاحية
-يضيف المشرف حسابكم في GitHub إلى المستودع، فتقبلون الدعوة التي تصل بالبريد.
+### ١.١ الوصول
+المستودع عام (برخصة MIT): لا تحتاجون دعوة ولا حسابًا ولا token لتحميله واستخدامه. صفحته: https://github.com/HierFLSec/hierflsec-lab
 
 ### ١.٢ تثبيت Python 3.14
 - **Windows:** ثبّتوا **Python install manager** من Microsoft Store (أو من python.org/downloads). ثم **أغلقوا الـ terminal (PowerShell) وافتحوه من جديد**، واكتبوا `python --version`. وافقوا إن عرض تثبيت إصدار أو إضافة مجلد إلى PATH.
@@ -28,7 +28,7 @@ git clone https://github.com/HierFLSec/hierflsec-lab.git
 cd hierflsec-lab
 ```
 
-المستودع خاص، فيطلب Git تسجيل الدخول في GitHub مرة واحدة: نافذة متصفح في Windows، وفي Mac اسم المستخدم مع personal access token مكان كلمة السر.
+لا يوجد Git؟ استخدموا **Code ← Download ZIP** في صفحة المستودع، وفكّوا الضغط في المجلد الشخصي، وغيّروا اسم المجلد إلى `hierflsec-lab`. (مع Git أو GitHub Desktop يكون التحديث لاحقًا أمر `git pull` أو ضغطة زر، ومع ZIP تحمّلون من جديد.)
 
 ### ١.٥ إنشاء البيئة والتثبيت
 البيئة الافتراضية (virtual environment) تفصل مكتبات المحاكي عن باقي الجهاز. التثبيت يأخذ بضع دقائق لأنه يحمّل PyTorch.
@@ -75,7 +75,7 @@ git pull
 | "running scripts is disabled" عند التفعيل | استخدموا المسار الكامل `.venv\Scripts\python ...` بدل التفعيل. |
 | `destination path already exists` عند `git clone` | يوجد مجلد `hierflsec-lab` مسبقًا؛ احذفوه أو غيّروا اسمه. |
 
-**أو على Colab:** افتحوا `notebooks/HierFLSec_Colab.ipynb` وشغّلوا خلية التثبيت، وستطلب token من GitHub ما دام المستودع خاصًا. جلسات Colab تنفصل بعد فترة، فهو مناسب للتجارب القصيرة أكثر من التجارب الكاملة.
+**أو على Colab:** افتحوا الـ notebook مباشرة من https://colab.research.google.com/github/HierFLSec/hierflsec-lab/blob/main/notebooks/HierFLSec_Colab.ipynb وشغّلوا خلاياه من الأعلى. جلسات Colab تنفصل بعد فترة، فهو مناسب للتجارب القصيرة أكثر من التجارب الكاملة؛ واحفظوا `results/` في Google Drive إن أردتم الاحتفاظ بها.
 
 ## ٢. المعماريات الجاهزة
 

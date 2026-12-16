@@ -6,6 +6,8 @@ PyTorch, centralised ML, flat FL and HFL of any depth (5, 6 or more levels, or d
 
 ## Quick start (laptop or Colab)
 
+[Open in Colab](https://colab.research.google.com/github/HierFLSec/hierflsec-lab/blob/main/notebooks/HierFLSec_Colab.ipynb) · full guides: `docs/GUIDE_EN.md` (English), `docs/GUIDE_AR.md` (العربية)
+
 ```bash
 pip install -e ".[full]"                                    # or open notebooks/HierFLSec_Colab.ipynb
 python -m hierflsec run configs/examples/quickstart.toml     # clean vs attacked, about a minute
