@@ -71,8 +71,8 @@ def main(argv=None):
         dst = f"{a.name}.py"
         if os.path.exists(dst):
             sys.exit(f"{dst} already exists")
-        text = open(src).read().replace(f"my_{a.kind}", a.name)
-        open(dst, "w").write(text)
+        text = open(src, encoding="utf-8").read().replace(f"my_{a.kind}", a.name)
+        open(dst, "w", encoding="utf-8").write(text)
         print(f"wrote {dst}. Edit it, then add  plugins = [\"{dst}\"]  to your config.")
         return
 

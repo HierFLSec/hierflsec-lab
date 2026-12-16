@@ -63,13 +63,13 @@ class Logger:
             if not rows:
                 continue
             keys = list(dict.fromkeys(k for r in rows for k in r))
-            with open(os.path.join(self.dir, f"{t}.csv"), "w", newline="") as f:
+            with open(os.path.join(self.dir, f"{t}.csv"), "w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, keys)
                 w.writeheader()
                 w.writerows(rows)
         self.meta.update(extra)
         self.meta["end"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         self.meta["peak_rss_mb"] = _peak_rss_mb()
-        with open(os.path.join(self.dir, "run.json"), "w") as f:
+        with open(os.path.join(self.dir, "run.json"), "w", encoding="utf-8") as f:
             json.dump(self.meta, f, indent=2, default=str)
         return self.dir

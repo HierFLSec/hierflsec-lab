@@ -194,7 +194,7 @@ def _report(cfg, summary, figs, out_dir, seeds):
     L.append("\n`summary.csv` holds the same numbers.\n")
     for f in figs:
         L.append(f"![{f}]({f})\n")
-    with open(os.path.join(out_dir, "report.md"), "w") as fh:
+    with open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")
-    with open(os.path.join(out_dir, "config_used.json"), "w") as fh:
+    with open(os.path.join(out_dir, "config_used.json"), "w", encoding="utf-8") as fh:
         json.dump(cfg, fh, indent=1, default=str)

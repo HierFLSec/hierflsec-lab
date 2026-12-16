@@ -82,7 +82,7 @@ def mds_analysis(run_dir: str, regions: dict | None = None, round_: int = 0) -> 
     names = [str(n) for n in z["names"]]
     D = z["mds"]
     if regions is None:
-        cfg = json.load(open(os.path.join(run_dir, "run.json")))["config"]
+        cfg = json.load(open(os.path.join(run_dir, "run.json"), encoding="utf-8"))["config"]
         regions = cfg.get("analysis", {}).get("regions")
         if regions is None:
             root = build_topology(cfg)
