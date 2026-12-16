@@ -7,6 +7,9 @@ name = "hierflsec"
 version = "2.0.0.dev0"
 description = "A security testbed for hierarchical federated learning"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Duaa S. Alqattan" }]
 requires-python = ">=3.11"   # tomllib
 dependencies = ["torch>=2.2", "numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
 

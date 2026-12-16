@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+message: "If you use HierFLSec, please cite it as below."
+title: "HierFLSec: a security testbed for hierarchical federated learning"
+authors:
+  - family-names: Alqattan
+    given-names: Duaa S.
+version: 2.0.0-dev
+license: MIT
+repository-code: "https://github.com/HierFLSec/hierflsec-lab"
+keywords:
+  - federated learning
+  - hierarchical federated learning
+  - security
+  - poisoning attacks
+  - robust aggregation
+references:
+  - type: conference-paper
+    title: "Security Assessment of Hierarchical Federated Deep Learning"
+    authors:
+      - family-names: Alqattan
+        given-names: Duaa S.
+      - family-names: Sun
+        given-names: Rui
+      - family-names: Liang
+        given-names: Huizhi
+      - family-names: Ranjan
+        given-names: Rajiv
+      - family-names: Ojha
+        given-names: Varun
+    year: 2024
+    collection-title: "Artificial Neural Networks and Machine Learning – ICANN 2024"
+    doi: 10.1007/978-3-031-72347-6_14
+  - type: article
+    title: "Analysis of deep learning under adversarial attacks in hierarchical federated learning"
+    authors:
+      - family-names: Alqattan
+        given-names: Duaa S.
+      - family-names: Snasel
+        given-names: Vaclav
+      - family-names: Ranjan
+        given-names: Rajiv
+      - family-names: Ojha
+        given-names: Varun
+    year: 2025
+    journal: "High-Confidence Computing"
+    volume: 5
+    issue: 4
+    doi: 10.1016/j.hcc.2025.100321

@@ -110,9 +110,9 @@ Add `plugins = ["my_attack.py"]` to the config and use `name = "my_attack"`. An 
 
 `delta` is the child's model minus the model it received, as a flat tensor. Plug-ins never touch engine internals, so the same plug-in can later be wrapped for Flower or FEDn.
 
-## Citation
+## Citation and licence
 
-If you use HierFLSec, please cite the simulator (DOI to be added on release) and, for the attacks and the MDS metric:
+HierFLSec is released under the MIT licence (`LICENSE`). If you use it, please cite the simulator (`CITATION.cff`; DOI to be added on release) and, for the attacks and the MDS metric:
 
 - D. S. Alqattan et al., "Security Assessment of Hierarchical Federated Deep Learning", ICANN 2024, doi:10.1007/978-3-031-72347-6_14.
 - D. S. Alqattan et al., "Analysis of deep learning under adversarial attacks in hierarchical federated learning", High-Confidence Computing 5(4) 100321, 2025, doi:10.1016/j.hcc.2025.100321.
