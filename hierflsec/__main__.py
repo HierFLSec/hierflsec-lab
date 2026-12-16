@@ -77,6 +77,12 @@ def main(argv=None):
         return
 
     from . import attacks as _a, defences as _d  # noqa: F401
+    if not os.path.exists(a.config):
+        folder = os.path.dirname(a.config) or "."
+        have = sorted(f for f in os.listdir(folder) if f.endswith(".toml")) if os.path.isdir(folder) else []
+        sys.exit(f"Config file not found: {a.config}\n"
+                 f"TOML files in {folder}/: {', '.join(have) if have else '(none)'}\n"
+                 "Note: the command takes the FILE name, not the `name =` written inside the file.")
     cfg = load_config(a.config, _overrides(a.set))
     if cmd == "check":
         c = check_and_expand(cfg)
