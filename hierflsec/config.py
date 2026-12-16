@@ -74,6 +74,9 @@ def load_config(path, overrides=None):
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
     base_dir = os.path.dirname(path)
+    # the experiment's name is THIS file's name (exp/3L_tlf10.toml -> "3L_tlf10"), unless
+    # this file itself writes  name = "...";  it is never inherited through `extends`
+    own_name = cfg.get("name") or os.path.splitext(os.path.basename(path))[0]
     if "extends" in cfg:
         parent = cfg.pop("extends")
         parent = _resolve(parent, base_dir)
@@ -85,8 +88,11 @@ def load_config(path, overrides=None):
     cfg["plugins"] = [_resolve(p, base_dir) for p in cfg.get("plugins", [])]
     for k, v in (overrides or {}).items():
         set_key(cfg, k, v)
+    cfg["name"] = own_name
+    for k, v in (overrides or {}).items():       # an override may set the name explicitly
+        if k == "name":
+            cfg["name"] = v
     cfg.setdefault("seed", 0)
-    cfg.setdefault("name", os.path.splitext(os.path.basename(path))[0])
     return cfg
 
 

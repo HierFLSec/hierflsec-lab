@@ -102,31 +102,31 @@ git pull
 
 ## ٣. الطريقة: ملف تجربة صغير
 
-لكل تجربة، اكتبوا ملفًا صغيرًا في مجلد **`exp/`** (فيه مثال جاهز: `exp/example.toml`). يبدأ الملف بسطر `extends` ليرث المعمارية، ثم أضيفوا فقط ما تريدون تغييره. المسارات مثل `configs/hfl/3L.toml` تُقرأ من المجلد الرئيسي للمحاكي، فاكتبوها كما في الأمثلة أدناه.
+لكل تجربة، اكتبوا ملفًا صغيرًا في مجلد **`exp/`** (فيه مثال جاهز: `exp/3L_tlf10_fedavg_mnist.toml`). يبدأ الملف بسطر `extends` ليرث المعمارية، ثم أضيفوا فقط ما تريدون تغييره. المسارات مثل `configs/hfl/3L.toml` تُقرأ من المجلد الرئيسي للمحاكي، فاكتبوها كما في الأمثلة أدناه.
 
 شغّلوا كل الأوامر **من المجلد الرئيسي** (`hierflsec-lab`).
 
-**التسمية.** أعطوا كل تجربة اسمًا (`name`) يقول *ماذا* فيها، بهذا الترتيب: المعمارية، ثم الهجوم ونسبته، ثم الدفاع، ثم البيانات. مثل `3L_tlf10_median_mnist` (3 مستويات، TLF على 10% من العملاء، دفاع median، بيانات MNIST)، أو `CML_clean_mnist`. والمحاكي يضيف *متى* تلقائيًا: تُحفظ النتائج في `results/<التاريخ>_<الوقت>_<name>/`، مثل `results/2026-12-16_1314_3L_tlf10_median_mnist/`. فتترتب المجلدات حسب التاريخ، وإعادة تشغيل نفس الملف لا تمسح النتائج السابقة أبدًا. (`[experiment] timestamp = false` يعطي `results/<name>/` فقط.)
+**التسمية.** **اسم الملف هو اسم التجربة.** سمّوا الملف بما *فيه*، بهذا الترتيب: المعمارية، ثم الهجوم ونسبته، ثم الدفاع، ثم البيانات. مثل `exp/3L_tlf10_median_mnist.toml` (3 مستويات، TLF على 10% من العملاء، دفاع median، بيانات MNIST)، أو `exp/CML_clean_mnist.toml`. والمحاكي يضيف *متى* تلقائيًا: تُحفظ النتائج في `results/<التاريخ>_<الوقت>_<اسم الملف>/`، مثل `results/2026-12-16_1314_3L_tlf10_median_mnist/`. فملف الإعدادات ونتائجه يحملان نفس الاسم، والمجلدات تترتب حسب التاريخ، وإعادة تشغيل نفس الملف تُنشئ مجلدًا جديدًا بتاريخه بدل أن تمسح السابق. (`[experiment] timestamp = false` يعطي `results/<اسم الملف>/` فقط.)
 
 قبل التشغيل، تأكدوا دائمًا من الملف بأمر `check`. يفحص الأسماء ويعرض من هم المهاجمون، بدون تدريب:
 
 ```bash
-python -m hierflsec check exp/my_exp.toml
-python -m hierflsec run   exp/my_exp.toml
+python -m hierflsec check exp/3L_clean_mnist.toml
+python -m hierflsec run   exp/3L_clean_mnist.toml
 ```
 
 ### (أ) بدون هجوم وبدون دفاع
 
 ```toml
+# file: exp/3L_clean_mnist.toml
 extends = "configs/hfl/3L.toml"      # أو 2L.toml أو 4L.toml
-name = "3L_clean"
 ```
 
 ### (ب) مع هجوم، بدون دفاع
 
 ```toml
+# file: exp/3L_tlf10_fedavg_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_tlf_10pct"
 
 [[attacks]]
 name = "tlf_backdoor"          # اسم الهجوم (القائمة في القسم ٥)
@@ -141,8 +141,8 @@ params = { p = 1.0 }           # إعدادات الهجوم
 ### (ج) بدون هجوم، مع دفاع
 
 ```toml
+# file: exp/3L_clean_krum_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_krum"
 
 [defence]
 level0 = { name = "krum", f = 2 }       # عند السحابة: تجمع نماذج الـ 20 edge
@@ -161,8 +161,8 @@ level1 = { name = "krum", f = 1 }
 ### (د) مع هجوم ومع دفاع
 
 ```toml
+# file: exp/3L_tlf10_mds_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_tlf_vs_mds"
 
 [[attacks]]
 name = "tlf_backdoor"
@@ -177,8 +177,8 @@ level0 = { name = "mds_kmeans" }        # أو median أو trimmed_mean ...
 ### (هـ) هجوم على الخوادم في 4L
 
 ```toml
+# file: exp/4L_ssf2_trimmedmean_mnist.toml
 extends = "configs/hfl/4L.toml"
-name = "4L_ssf"
 
 [[attacks]]
 name = "sign_flip_server"
@@ -192,8 +192,8 @@ level1 = { name = "trimmed_mean", beta = 0.2 }   # في 4L: الخادم الإ�
 ### (و) CML مع هجوم، للمقارنة مع FL وHFL
 
 ```toml
+# file: exp/CML_tlf10_mnist.toml
 extends = "configs/hfl/CML.toml"
-name = "CML_tlf_10pct"
 
 [[attacks]]
 name = "tlf_backdoor"
@@ -206,8 +206,8 @@ fraction = 0.10
 ### (ز) معمارية بشكل مختلف
 
 ```toml
+# file: exp/3L10x10_clean_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_10x10"
 
 [topology]
 shape = [10, 10]               # السحابة ← 10 edges ← 10 عملاء لكل edge
@@ -218,8 +218,8 @@ shape = [10, 10]               # السحابة ← 10 edges ← 10 عملاء �
 ### (ح) خمسة أو ستة مستويات أو أكثر
 
 ```toml
+# file: exp/6L_clean_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "6L"
 
 [topology]
 shape = [2, 3, 3, 3, 4]        # 6 مستويات: السحابة ← 2 ← 3 ← 3 ← 3 ← 4 عملاء لكل خادم
@@ -234,8 +234,8 @@ participation = [1.0, 1.0, 1.0, 1.0, 0.5]
 اكتبوا الشجرة بالأسماء. هنا المنطقة A بأربعة مستويات، والـ edge B بثلاثة مستويات، في نفس النظام:
 
 ```toml
+# file: exp/mixed_clean_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "mixed_depth"
 
 [federated]
 rounds = [10, 2, 1]
@@ -272,7 +272,7 @@ seeds = [0, 1, 2]              # تكرار التجربة 3 مرات للحصو
 أو من سطر الأوامر بدون تعديل الملف:
 
 ```bash
-python -m hierflsec run exp/my_exp.toml --seeds 0 1 2 --set data.alpha=0.1
+python -m hierflsec run exp/3L_clean_mnist.toml --seeds 0 1 2 --set data.alpha=0.1
 ```
 
 **لتجربة سريعة:** قللوا الجولات، مثلًا `--set federated.rounds=[3,1]`. التشغيل الكامل على MNIST قد يأخذ ربع ساعة أو أكثر على CPU.
@@ -343,7 +343,7 @@ fraction = 0.1
 params = { target = 7 }
 ```
 
-**٤. شغّلوا** بأمر `python -m hierflsec run exp/my_exp.toml`. يظهر مقياس هجومكم (من `evaluate`) في التقرير، للحالة النظيفة والمهاجَمة، مع رسم لكل جولة.
+**٤. شغّلوا** بأمر `python -m hierflsec run exp/3L_clean_mnist.toml`. يظهر مقياس هجومكم (من `evaluate`) في التقرير، للحالة النظيفة والمهاجَمة، مع رسم لكل جولة.
 
 **مثال كامل للبدء منه:** `examples/plugins/my_backdoor.py` (هجوم backdoor بنمط خاص، يعمل على الصور والبيانات الجدولية)، وملف إعداداته `configs/examples/plugin_backdoor.toml`. ولاستخدام أداة مثل ART، استوردوها داخل ملفكم، مثل `from art.attacks.poisoning.perturbations import add_pattern_bd`.
 

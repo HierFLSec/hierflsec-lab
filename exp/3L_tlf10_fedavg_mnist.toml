@@ -1,9 +1,11 @@
 # Put your own experiment files in this folder (exp/).
+# The FILE NAME is the experiment's name:
+#   <architecture>_<attack><%>_<defence>_<data>.toml   e.g. 3L_tlf10_fedavg_mnist.toml
 # Paths such as "configs/hfl/3L.toml" are found from the simulator's main folder.
-# Run from the main folder:   hierflsec run exp/example.toml
-# Results go to:              results/<date>_<time>_<name>/
+# Run from the main folder:   hierflsec run exp/3L_tlf10_fedavg_mnist.toml
+# Results go to:              results/<date>_<time>_3L_tlf10_fedavg_mnist/
+#                             (same settings run again -> a new dated folder)
 extends = "configs/hfl/3L.toml"
-name = "3L_tlf10_fedavg_mnist"      # <architecture>_<attack><%>_<defence>_<data>
 
 [experiment]
 seeds = [0]

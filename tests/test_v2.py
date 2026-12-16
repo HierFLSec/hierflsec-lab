@@ -212,7 +212,7 @@ def test_example_plugin_backdoor_runs(tmp_path):
 
 def test_exp_folder_paths_resolve_from_main_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(ROOT)
-    c = check_and_expand(load_config(os.path.join(ROOT, "exp", "example.toml")))
+    c = check_and_expand(load_config(os.path.join(ROOT, "exp", "3L_tlf10_fedavg_mnist.toml")))
     assert c["name"] == "3L_tlf10_fedavg_mnist" and c["data"]["dataset"] == "mnist"
     assert len(c["attacks"][0]["targets"]) == 10
 
@@ -225,3 +225,12 @@ def test_result_folder_has_date_and_never_overwrites(tmp_path):
     b = _result_dir(str(tmp_path), "3L_tlf10")
     assert a != b and re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{4,6}_3L_tlf10", os.path.basename(a))
     assert os.path.basename(_result_dir(str(tmp_path), "fixed", timestamp=False)) == "fixed"
+
+
+def test_experiment_name_is_the_file_name_not_the_parent(tmp_path):
+    f = tmp_path / "3L_tlf10_median_mnist.toml"
+    f.write_text(f"extends = '{HFL3}'\n")
+    assert load_config(str(f))["name"] == "3L_tlf10_median_mnist"      # not "3L" from the parent
+    g = tmp_path / "other.toml"
+    g.write_text(f"extends = '{HFL3}'\nname = 'explicit'\n")
+    assert load_config(str(g))["name"] == "explicit"

@@ -102,31 +102,31 @@ So one study can compare **CML → FL (2L) → HFL (3L, 4L)** with the same clie
 
 ## 3. How: one small experiment file
 
-For each experiment, write a small file in the **`exp/`** folder (there is an example, `exp/example.toml`). It starts with `extends` to inherit an architecture, then states only what you change. Paths like `configs/hfl/3L.toml` are found from the simulator's main folder, so write them as in the examples below.
+For each experiment, write a small file in the **`exp/`** folder (there is an example, `exp/3L_tlf10_fedavg_mnist.toml`). It starts with `extends` to inherit an architecture, then states only what you change. Paths like `configs/hfl/3L.toml` are found from the simulator's main folder, so write them as in the examples below.
 
 Run every command **from the main folder** (`hierflsec-lab`).
 
-**Naming.** Give each experiment a `name` that says *what* it is, in this order: architecture, attack and its percentage, defence, data. For example `3L_tlf10_median_mnist` (3 levels, TLF on 10% of clients, median, MNIST) or `CML_clean_mnist`. The simulator adds *when*: results go to `results/<date>_<time>_<name>/`, e.g. `results/2026-12-16_1314_3L_tlf10_median_mnist/`. Folders therefore sort by date, and running the same file again never overwrites earlier results. (`[experiment] timestamp = false` gives plain `results/<name>/`.)
+**Naming.** The **file name is the experiment's name**. Name the file by *what* it is, in this order: architecture, attack and its percentage, defence, data. For example `exp/3L_tlf10_median_mnist.toml` (3 levels, TLF on 10% of clients, median, MNIST) or `exp/CML_clean_mnist.toml`. The simulator adds *when*: results go to `results/<date>_<time>_<file name>/`, e.g. `results/2026-12-16_1314_3L_tlf10_median_mnist/`. So the settings file and its results carry the same name, folders sort by date, and running the same file again makes a new dated folder instead of overwriting. (`[experiment] timestamp = false` gives plain `results/<file name>/`.)
 
 Always check the file before running. `check` validates every name and shows who the attackers are, without training:
 
 ```bash
-python -m hierflsec check exp/my_exp.toml
-python -m hierflsec run   exp/my_exp.toml
+python -m hierflsec check exp/3L_clean_mnist.toml
+python -m hierflsec run   exp/3L_clean_mnist.toml
 ```
 
 ### (a) No attack, no defence
 
 ```toml
+# file: exp/3L_clean_mnist.toml
 extends = "configs/hfl/3L.toml"      # or 2L.toml or 4L.toml
-name = "3L_clean"
 ```
 
 ### (b) With an attack, no defence
 
 ```toml
+# file: exp/3L_tlf10_fedavg_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_tlf_10pct"
 
 [[attacks]]
 name = "tlf_backdoor"          # attack name (list in section 5)
@@ -141,8 +141,8 @@ The simulator runs two versions automatically, clean and attacked, and compares 
 ### (c) No attack, with a defence
 
 ```toml
+# file: exp/3L_clean_krum_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_krum"
 
 [defence]
 level0 = { name = "krum", f = 2 }       # at the cloud: aggregates the 20 edge models
@@ -161,8 +161,8 @@ level1 = { name = "krum", f = 1 }
 ### (d) With an attack and a defence
 
 ```toml
+# file: exp/3L_tlf10_mds_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_tlf_vs_mds"
 
 [[attacks]]
 name = "tlf_backdoor"
@@ -177,8 +177,8 @@ level0 = { name = "mds_kmeans" }        # or median, trimmed_mean, ...
 ### (e) Attacking servers in 4L
 
 ```toml
+# file: exp/4L_ssf2_trimmedmean_mnist.toml
 extends = "configs/hfl/4L.toml"
-name = "4L_ssf"
 
 [[attacks]]
 name = "sign_flip_server"
@@ -192,8 +192,8 @@ level1 = { name = "trimmed_mean", beta = 0.2 }   # in 4L: the regional server ag
 ### (f) CML with an attack, to compare with FL and HFL
 
 ```toml
+# file: exp/CML_tlf10_mnist.toml
 extends = "configs/hfl/CML.toml"
-name = "CML_tlf_10pct"
 
 [[attacks]]
 name = "tlf_backdoor"
@@ -206,8 +206,8 @@ Run the same `[[attacks]]` block with `2L.toml`, `3L.toml` and `4L.toml` to comp
 ### (g) A different shape
 
 ```toml
+# file: exp/3L10x10_clean_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "3L_10x10"
 
 [topology]
 shape = [10, 10]               # cloud → 10 edges → 10 clients per edge
@@ -218,8 +218,8 @@ shape = [10, 10]               # cloud → 10 edges → 10 clients per edge
 ### (h) Five, six or more levels
 
 ```toml
+# file: exp/6L_clean_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "6L"
 
 [topology]
 shape = [2, 3, 3, 3, 4]        # 6 levels: cloud -> 2 -> 3 -> 3 -> 3 -> 4 clients each
@@ -234,8 +234,8 @@ participation = [1.0, 1.0, 1.0, 1.0, 0.5]
 Write the tree by name. Here region A has 4 levels and edge B is 3 levels deep, in the same federation:
 
 ```toml
+# file: exp/mixed_clean_mnist.toml
 extends = "configs/hfl/3L.toml"
-name = "mixed_depth"
 
 [federated]
 rounds = [10, 2, 1]
@@ -272,7 +272,7 @@ seeds = [0, 1, 2]              # repeat 3 times for a mean and a confidence inte
 Or from the command line, without editing the file:
 
 ```bash
-python -m hierflsec run exp/my_exp.toml --seeds 0 1 2 --set data.alpha=0.1
+python -m hierflsec run exp/3L_clean_mnist.toml --seeds 0 1 2 --set data.alpha=0.1
 ```
 
 **For a quick try:** reduce the rounds, e.g. `--set federated.rounds=[3,1]`. A full MNIST run can take a quarter of an hour or more on a CPU.
@@ -343,7 +343,7 @@ fraction = 0.1
 params = { target = 7 }
 ```
 
-**4. Run** with `python -m hierflsec run exp/my_exp.toml`. Your attack's metric (from `evaluate`) appears in the report, for clean and attacked, with a figure per round.
+**4. Run** with `python -m hierflsec run exp/3L_clean_mnist.toml`. Your attack's metric (from `evaluate`) appears in the report, for clean and attacked, with a figure per round.
 
 **A complete example to start from:** `examples/plugins/my_backdoor.py` (a backdoor with its own trigger; works on images and tabular data) and its config `configs/examples/plugin_backdoor.toml`. To use a tool such as ART, import it inside your file, e.g. `from art.attacks.poisoning.perturbations import add_pattern_bd`.
 
