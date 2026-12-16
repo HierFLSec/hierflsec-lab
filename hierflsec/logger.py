@@ -10,12 +10,27 @@ Output folder (one per run):
   matrices/*.npz    (optional) MDS / feature matrices per aggregation
 """
 from __future__ import annotations
-import csv, hashlib, json, os, platform, resource, time
+import csv, hashlib, json, os, platform, time
 import numpy as np
 
 
 def config_hash(cfg: dict) -> str:
     return hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _peak_rss_mb():
+    """Peak memory of this process in MB, on Linux/Mac (resource) and Windows (psutil, if present)."""
+    try:
+        import resource, sys
+        r = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return r / 1024 / (1024 if sys.platform == "darwin" else 1)    # Mac reports bytes, Linux KB
+    except ImportError:                                                 # Windows has no `resource`
+        try:
+            import psutil
+            mi = psutil.Process().memory_info()
+            return getattr(mi, "peak_wset", mi.rss) / 2**20
+        except Exception:
+            return None
 
 
 class Logger:
@@ -54,7 +69,7 @@ class Logger:
                 w.writerows(rows)
         self.meta.update(extra)
         self.meta["end"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-        self.meta["peak_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        self.meta["peak_rss_mb"] = _peak_rss_mb()
         with open(os.path.join(self.dir, "run.json"), "w") as f:
             json.dump(self.meta, f, indent=2, default=str)
         return self.dir
