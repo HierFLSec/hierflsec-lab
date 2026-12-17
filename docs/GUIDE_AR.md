@@ -2,7 +2,7 @@
 
 ## ١. التثبيت من الصفر
 
-نفّذوا الخطوات من ١.١ إلى ١.٦ مرة واحدة على كل جهاز. أي لابتوب يكفي، ولا حاجة لـ GPU.
+نفّذوا الخطوات من ١.١ إلى ١.٦ مرة واحدة على كل جهاز. أي لابتوب يكفي، والـ GPU اختياري (القسم ٤.٢).
 
 ### ١.١ الوصول
 المستودع عام (برخصة MIT): لا تحتاجون دعوة ولا حسابًا ولا token لتحميله واستخدامه. صفحته: https://github.com/HierFLSec/hierflsec-lab
@@ -259,7 +259,7 @@ edgeA2 = ["c4", "c5"]
 
 ```toml
 [data]
-dataset = "fashion-mnist"      # أو "mnist" أو "cifar10" أو "csv"
+dataset = "fashion-mnist"      # أو "mnist" أو "cifar10" أو "csv" أو "medmnist" (٤.١)
 alpha = 0.1                    # درجة عدم التجانس: الأصغر أكثر اختلافًا بين العملاء
 
 [federated]
@@ -277,6 +277,42 @@ python -m hierflsec run exp/3L_clean_mnist.toml --seeds 0 1 2 --set data.alpha=0
 
 **لتجربة سريعة:** قللوا الجولات، مثلًا `--set federated.rounds=[3,1]`. التشغيل الكامل على MNIST قد يأخذ ربع ساعة أو أكثر على CPU.
 
+### ٤.١ الصور الطبية: MedMNIST
+
+[MedMNIST](https://medmnist.com) مجموعة من قواعد بيانات الصور الطبية الموحّدة. يقرؤها المحاكي عبر مكتبة `medmnist` الرسمية، وتُثبَّت مع `".[full]"`.
+
+```toml
+# file: exp/3L_tlf10_fedavg_pathmnist64.toml   (جاهز في exp/)
+extends = "configs/hfl/3L.toml"
+
+[data]
+name = "medmnist"
+subset = "pathmnist"           # الباقي في `hierflsec list`
+size = 64                      # 28 أو 64 أو 128 أو 224
+```
+
+- **المجموعات:** المجموعات ثنائية الأبعاد ذات الـ label الواحد فقط، مثل `pathmnist` (9 أصناف أنسجة، ملوّنة)، و`dermamnist` (7 آفات جلدية، ملوّنة)، و`bloodmnist` (8 خلايا دم، ملوّنة)، و`pneumoniamnist` (صنفان، رمادية)، و`octmnist` و`organamnist` و`tissuemnist`. أما متعددة الـ labels (`chestmnist`) والثلاثية الأبعاد فتُرفض برسالة واضحة.
+- **القنوات والحجم:** الصور الرمادية (قناة واحدة) والملوّنة (3 قنوات) تعمل كلها، والنموذج يتكيّف مع الحجم وعدد القنوات تلقائيًا.
+- **التقسيم:** يُستخدم تقسيم MedMNIST الرسمي: *train* يُوزَّع على العملاء بـ `partition` و`alpha` المعتادين، و*test* للتقييم، و*val* محفوظ جانبًا.
+- **التحميل:** أول تشغيل يحمّل البيانات مرة واحدة في `data/medmnist/` (PathMNIST بحجم 64×64 حوالي 1 GB). ولمشاركة نسخة واحدة، اكتبوا `root = "مسار/المجلد"` تحت `[data]`.
+- **الأصناف النادرة:** في `report.md` جدول **recall لكل صنف** في آخر جولة، للحالة النظيفة والمهاجَمة، مع أسماء الأصناف.
+- **الـ backdoor بنمط (patch):** استخدموا `size = 64` أو أكبر، لأن النمط في صورة 28×28 يغطي جزءًا كبيرًا من الصورة الصغيرة.
+- **الوقت:** الصور الأكبر تحتاج حسابًا أكثر؛ انظروا القياس في ٤.٢.
+
+### ٤.٢ GPU
+
+```toml
+[experiment]
+device = "auto"                # الافتراضي: cuda (NVIDIA)، ثم mps (Apple)، ثم cpu
+```
+أو `hierflsec run exp/<file>.toml --device cpu` (والخيارات: `auto` و`cpu` و`cuda` و`mps`).
+
+- نفس الملف يعمل على لابتوب بدون GPU، وعلى GPU (مثل Colab: *Runtime ← Change runtime type ← GPU*) بدون أي تعديل.
+- يذكر `report.md` الجهاز المستخدم ووقت التشغيل الفعلي لكل run.
+- الـ GPU يُستخدم للتدريب والتقييم فقط، والنتائج بنفس الملفات والشكل على أي جهاز.
+- **قابلية التكرار:** نفس الـ seed على نفس الجهاز يعطي نفس النتائج. لكن حسابات الـ GPU لا تطابق حسابات الـ CPU حتى آخر رقم، فقد تختلف النتائج قليلًا بينهما؛ اذكروا الجهاز في تقاريركم.
+- **الوقت المقاس** (3L، هجوم TLF على 10% من العملاء، FedAvg، PathMNIST بحجم 64×64، 20 جولة عامة، seed واحد): {TIMING_AR}
+
 ## ٥. الأسماء المتاحة
 
 لعرض القائمة الكاملة مع وصف كل اسم:
@@ -291,6 +327,7 @@ python -m hierflsec list
 | هجمات على النموذج من العميل | `sign_flip_client` (CSF)، `scaling`، `gaussian_client` |
 | هجمات من الخوادم | `sign_flip_server` (SSF)، `gaussian_server`، `broadcast_tamper` |
 | دفاعات | `fedavg` (بدون دفاع)، `mds_kmeans`، `median`، `trimmed_mean`، `krum`، `multi_krum`، `bulyan`، `norm_clip`، `geomed`، `foolsgold` |
+| بيانات | `mnist`، `fashion-mnist`، `cifar10`، `medmnist` (مع `subset` و`size`)، `csv`، `synthetic` |
 
 ## ٦. أين النتائج؟
 

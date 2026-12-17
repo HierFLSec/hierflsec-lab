@@ -76,9 +76,87 @@ def csv_dataset(path, label, test_path=None, test_frac=0.2, drop=(), standardize
     return mk(tr), mk(te), {"n_classes": len(classes), "input": (X.shape[1],), "classes": classes}
 
 
+MEDMNIST_SIZES = (28, 64, 128, 224)
+
+
+def medmnist_info():
+    """{subset: (task, n_channels, n_classes)} for every MedMNIST subset; None if not installed."""
+    try:
+        from medmnist import INFO
+    except ImportError:
+        return None
+    return {k: (v["task"], v["n_channels"], len(v["label"])) for k, v in INFO.items()}
+
+
+def medmnist_subsets():
+    """Single-label 2D subsets that HierFLSec accepts."""
+    info = medmnist_info() or {}
+    return sorted(k for k, (task, _, _) in info.items() if task != "multi-label, binary-class" and not k.endswith("3d"))
+
+
+def medmnist_dataset(subset, size=64, root="./data/medmnist"):
+    """MedMNIST v2/v3 (Yang et al., Scientific Data 2023) through the official `medmnist`
+    package (downloads the .npz from Zenodo on first use).
+
+    Official splits: train -> partitioned among clients; test -> evaluation; val -> kept in
+    meta["val"] (not used for training). Single-label 2D subsets only.
+    Images are kept as uint8 NCHW to save memory (PathMNIST-64 train is 1.1 GB as uint8,
+    4.4 GB as float); the engine converts each batch to float in [0, 1]."""
+    import os
+    try:
+        import medmnist
+        from medmnist import INFO
+    except ImportError as e:
+        raise ImportError("dataset = 'medmnist' needs the medmnist package: pip install -e \".[full]\"") from e
+    if subset not in INFO:
+        raise ValueError(f"unknown MedMNIST subset {subset!r}; single-label 2D subsets: {medmnist_subsets()}")
+    info = INFO[subset]
+    if info["task"] == "multi-label, binary-class":
+        raise ValueError(f"MedMNIST subset {subset!r} is multi-label (several labels per image); only "
+                         f"single-label subsets are supported for now: {medmnist_subsets()}")
+    if subset.endswith("3d"):
+        raise ValueError(f"MedMNIST subset {subset!r} is 3D (volumes); only 2D subsets are supported: "
+                         f"{medmnist_subsets()}")
+    if int(size) not in MEDMNIST_SIZES:
+        raise ValueError(f"MedMNIST size must be one of {MEDMNIST_SIZES}, got {size}")
+    size = int(size)
+    os.makedirs(root, exist_ok=True)
+    path = os.path.join(root, f"{subset}{'' if size == 28 else f'_{size}'}.npz")
+    if not os.path.exists(path):                                       # download once (from Zenodo)
+        getattr(medmnist, info["python_class"])(split="train", download=True, root=root, size=size)
+    npz = np.load(path)
+
+    def split(s):
+        img = npz[f"{s}_images"]                                       # (N,H,W) or (N,H,W,3) uint8
+        x = torch.from_numpy(np.ascontiguousarray(img))
+        x = x.unsqueeze(1) if x.dim() == 3 else x.permute(0, 3, 1, 2).contiguous()
+        y = torch.from_numpy(npz[f"{s}_labels"].reshape(-1).astype(np.int64))
+        return TensorDataset(x, y)
+
+    tr, va, te = split("train"), split("val"), split("test")
+    ch = info["n_channels"]
+    names = [info["label"][str(i)] for i in range(len(info["label"]))]
+    return tr, te, {"n_classes": len(names), "input": (ch, size, size), "classes": names,
+                    "model": "cnn_adaptive", "val": va, "source": f"medmnist {medmnist.__version__}"}
+
+
+def as_float(x):
+    """uint8 images (MedMNIST) -> float in [0, 1]; other tensors unchanged."""
+    return x.float().div_(255.0) if x.dtype == torch.uint8 else x
+
+
+def as_stored(x_float, like):
+    """Back to the storage dtype after a data attack (uint8 images are re-quantised)."""
+    return (x_float * 255.0).round_().clamp_(0, 255).to(torch.uint8) if like.dtype == torch.uint8 else x_float
+
+
 def load(cfg):
     d = cfg["data"]
-    name = d.get("dataset", "synthetic")
+    name = d.get("name", d.get("dataset", "synthetic"))
+    if name == "medmnist":
+        if "subset" not in d:
+            raise ValueError(f"dataset = 'medmnist' needs subset = one of {medmnist_subsets()}")
+        return medmnist_dataset(d["subset"], d.get("size", 64), d.get("root", "./data/medmnist"))
     if name == "synthetic":
         return synthetic(seed=cfg["seed"], **d.get("synthetic", {}))
     if name == "csv":

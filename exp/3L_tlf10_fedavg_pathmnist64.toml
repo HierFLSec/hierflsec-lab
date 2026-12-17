@@ -1,0 +1,22 @@
+# 3-level HFL on MedMNIST PathMNIST (colon pathology, 9 classes, RGB) at 64x64,
+# 10% of the clients run TLF (patch trigger), FedAvg everywhere, 1 seed.
+# Run from the main folder:   hierflsec run exp/3L_tlf10_fedavg_pathmnist64.toml
+# The data (~ 1 GB at 64x64) is downloaded once from Zenodo into data/medmnist/.
+# Use size 64 or more for patch-trigger backdoors: at 28x28 the trigger covers a large
+# share of a small image. Per-class recall is in report.md (rare classes).
+extends = "configs/hfl/3L.toml"
+
+[experiment]
+seeds = [0]
+device = "auto"                # cuda, then mps, then cpu
+
+[data]
+name = "medmnist"
+subset = "pathmnist"           # dermamnist, bloodmnist, pneumoniamnist, ... (hierflsec list)
+size = 64                      # 28, 64, 128 or 224
+
+[[attacks]]
+name = "tlf_backdoor"
+on = "clients"
+fraction = 0.10
+placement = "distributed"

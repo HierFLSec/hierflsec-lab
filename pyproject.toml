@@ -18,7 +18,7 @@ hierflsec = "hierflsec.__main__:main"
 
 [project.optional-dependencies]
 images = ["torchvision>=0.17"]
-full = ["torchvision>=0.17", "adversarial-robustness-toolbox>=1.17", "fedartml>=0.1.10"]
+full = ["medmnist>=3.0", "torchvision>=0.17", "adversarial-robustness-toolbox>=1.17", "fedartml>=0.1.10"]
 dev = ["pytest>=7"]
 
 [tool.setuptools.packages.find]

@@ -63,7 +63,8 @@ Add `plugins = ["my_attack.py"]` to the config and use `name = "my_attack"`. An 
 | Attacks, other | `backdoor` (all-to-one), `scaling`, `gaussian_client`, `gaussian_server`, `broadcast_tamper` |
 | Defences | `fedavg`, `mds_kmeans` (MDS of Alqattan et al. 2025 + PCA + k-means filter); MDS analysis via `[analysis.mds]` |
 | Robust aggregation | `median`, `trimmed_mean`, `krum`, `multi_krum`, `bulyan`, `norm_clip`, `geomed` (RFA), `foolsgold` |
-| Data | `mnist`, `fashion-mnist`, `cifar10`, `synthetic`, `csv` (any tabular / IoT file: `[data.csv] path, label`) |
+| Data | `mnist`, `fashion-mnist`, `cifar10`, `medmnist` (MedMNIST single-label 2D subsets, sizes 28–224: `[data] name = "medmnist", subset, size`), `synthetic`, `csv` (any tabular / IoT file: `[data.csv] path, label`) |
+| Device | `[experiment] device = "auto"` (cuda, then mps, then cpu) or `--device`; the same file runs on a laptop CPU or a GPU |
 | Metrics (`[analysis] metrics`) | `f1_macro`, `precision_macro`, `balanced_accuracy`, or your own (`python -m hierflsec new metric NAME`); accuracy, MR, loss, per-class recall and attack metrics are always logged |
 | Partitions | `iid`, `client_dirichlet`, `class_dirichlet`, `hierarchical` (one alpha per level), `fedartml` |
 

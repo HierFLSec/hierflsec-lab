@@ -234,3 +234,72 @@ def test_experiment_name_is_the_file_name_not_the_parent(tmp_path):
     g = tmp_path / "other.toml"
     g.write_text(f"extends = '{HFL3}'\nname = 'explicit'\n")
     assert load_config(str(g))["name"] == "explicit"
+
+
+# ---------- MedMNIST (offline: a fake .npz with the official file name and layout) ----------
+def _fake_medmnist(root, subset, size, ch, n_classes, n=(120, 20, 40)):
+    rng = np.random.default_rng(0)
+    arrs = {}
+    for split, k in zip(("train", "val", "test"), n):
+        shape = (k, size, size) if ch == 1 else (k, size, size, 3)
+        arrs[f"{split}_images"] = rng.integers(0, 256, shape, dtype=np.uint8)
+        arrs[f"{split}_labels"] = rng.integers(0, n_classes, (k, 1))
+    name = f"{subset}{'' if size == 28 else f'_{size}'}.npz"
+    np.savez(os.path.join(root, name), **arrs)
+
+
+@pytest.mark.parametrize("subset,size,ch,k", [("pathmnist", 64, 3, 9), ("pneumoniamnist", 28, 1, 2)])
+def test_medmnist_loader_channels_sizes_and_model(tmp_path, subset, size, ch, k):
+    pytest.importorskip("medmnist")
+    from hierflsec.data import medmnist_dataset
+    from hierflsec.models import build
+    _fake_medmnist(str(tmp_path), subset, size, ch, k)
+    tr, te, meta = medmnist_dataset(subset, size, root=str(tmp_path))
+    assert meta["input"] == (ch, size, size) and meta["n_classes"] == k and len(meta["classes"]) == k
+    assert tr.tensors[0].dtype == torch.uint8 and tuple(tr.tensors[0].shape[1:]) == (ch, size, size)
+    assert len(tr) == 120 and len(te) == 40 and len(meta["val"]) == 20      # official splits kept
+    m = build(meta)
+    assert type(m).__name__ == "CNNAdaptive"
+    assert m(tr.tensors[0][:2].float() / 255).shape == (2, k)
+
+
+def test_medmnist_refuses_multilabel_and_3d():
+    pytest.importorskip("medmnist")
+    base = {"seed": 0, "topology": {"shape": [2]}, "federated": {"rounds": [1]}, "local": {}}
+    for sub, word in [("chestmnist", "multi-label"), ("organmnist3d", "3D")]:
+        with pytest.raises(ConfigError, match=word):
+            check_and_expand({**base, "data": {"name": "medmnist", "subset": sub}})
+
+
+def test_medmnist_end_to_end_with_patch_backdoor_and_recall(tmp_path):
+    pytest.importorskip("medmnist")
+    pytest.importorskip("art")
+    from hierflsec.experiment import run_experiment
+    _fake_medmnist(str(tmp_path), "pathmnist", 64, 3, 9, n=(300, 30, 90))
+    cfg = {"name": "mm", "seed": 0,
+           "data": {"name": "medmnist", "subset": "pathmnist", "size": 64, "root": str(tmp_path),
+                    "partition": "client_dirichlet", "alpha": 0.5},
+           "topology": {"shape": [2, 3]}, "federated": {"rounds": [2, 1], "participation": [1.0, 1.0]},
+           "local": {"optimizer": "sgd", "lr": 0.05, "batch_size": 16},
+           "attacks": [{"name": "tlf_backdoor", "on": "clients", "count": 1}],
+           "experiment": {"seeds": [0], "device": "cpu"}}
+    out, summary = run_experiment(cfg, out=str(tmp_path / "res"))
+    assert {"final_recall_0", "final_recall_8", "final_asr", "wall_time_s"} <= set(summary.columns)
+    rep = open(os.path.join(out, "report.md"), encoding="utf-8").read()
+    assert "Recall per class" in rep and "Device: `cpu`" in rep
+    assert "adipose" in rep.lower() or "0:" in rep                  # class names from MedMNIST INFO
+
+
+def test_device_resolution():
+    from hierflsec.engine import resolve_device
+    assert resolve_device("cpu").type == "cpu"
+    assert resolve_device("auto").type in ("cpu", "cuda", "mps")
+    if not torch.cuda.is_available():
+        with pytest.raises(RuntimeError, match="no CUDA"):
+            resolve_device("cuda")
+
+
+def test_data_name_overrides_inherited_dataset():
+    pytest.importorskip("medmnist")
+    c = check_and_expand(load_config(os.path.join(ROOT, "exp", "3L_tlf10_fedavg_pathmnist64.toml")))
+    assert c["data"]["dataset"] == "medmnist" and c["data"]["subset"] == "pathmnist" and "name" not in c["data"]

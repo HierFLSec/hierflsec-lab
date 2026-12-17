@@ -40,6 +40,8 @@ def main(argv=None):
         p.add_argument("--seeds", type=int, nargs="+")
         p.add_argument("--out")
         p.add_argument("--verbose", action="store_true")
+        p.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"],
+                       help="where to train: auto (default: cuda, then mps, then cpu)")
     if cmd == "single":
         p.add_argument("--seed", type=int)
     if cmd == "list":
@@ -63,6 +65,10 @@ def main(argv=None):
         for n, f in sorted(METRICS.items()):
             print(f"  {n:24s} {(f.__doc__ or '').strip().splitlines()[0] if f.__doc__ else ''}")
         print("DATASETS   ", ", ".join(DATASETS))
+        from .data import medmnist_subsets
+        subs = medmnist_subsets()
+        print("MEDMNIST    " + (", ".join(subs) + "   (data.subset; data.size = 28, 64, 128 or 224)"
+                                if subs else "(install with: pip install -e \".[full]\")"))
         print("PARTITIONS ", ", ".join(PARTITIONS))
         return
 
@@ -98,6 +104,8 @@ def main(argv=None):
         from .experiment import run_experiment
         if a.seeds:
             cfg.setdefault("experiment", {})["seeds"] = a.seeds
+        if a.device:
+            cfg.setdefault("experiment", {})["device"] = a.device
         run_experiment(cfg, out=a.out, quiet=not a.verbose)
         return
     from .engine import Simulator

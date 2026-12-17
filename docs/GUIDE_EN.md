@@ -2,7 +2,7 @@
 
 ## 1. Install, from zero
 
-Do steps 1.1–1.6 once on each computer. A laptop is fine; no GPU is needed.
+Do steps 1.1–1.6 once on each computer. A laptop is fine; a GPU is optional (section 4.2).
 
 ### 1.1 Access
 The repository is public (MIT licence): no invitation, account or token is needed to download and use it. Its page: https://github.com/HierFLSec/hierflsec-lab
@@ -259,7 +259,7 @@ In the file, add only the section you need, for example:
 
 ```toml
 [data]
-dataset = "fashion-mnist"      # or "mnist", "cifar10", "csv"
+dataset = "fashion-mnist"      # or "mnist", "cifar10", "csv", "medmnist" (4.1)
 alpha = 0.1                    # non-IID degree: smaller = clients differ more
 
 [federated]
@@ -277,6 +277,42 @@ python -m hierflsec run exp/3L_clean_mnist.toml --seeds 0 1 2 --set data.alpha=0
 
 **For a quick try:** reduce the rounds, e.g. `--set federated.rounds=[3,1]`. A full MNIST run can take a quarter of an hour or more on a CPU.
 
+### 4.1 Medical images: MedMNIST
+
+[MedMNIST](https://medmnist.com) is a collection of standardised medical image datasets. HierFLSec reads them through the official `medmnist` package (installed with `".[full]"`).
+
+```toml
+# file: exp/3L_tlf10_fedavg_pathmnist64.toml   (ready in exp/)
+extends = "configs/hfl/3L.toml"
+
+[data]
+name = "medmnist"
+subset = "pathmnist"           # see `hierflsec list` for the others
+size = 64                      # 28, 64, 128 or 224
+```
+
+- **Subsets:** single-label 2D subsets only, e.g. `pathmnist` (9 tissue classes, colour), `dermamnist` (7 skin lesions, colour), `bloodmnist` (8 blood cells, colour), `pneumoniamnist` (2 classes, grey), `octmnist`, `organamnist`, `tissuemnist`. Multi-label (`chestmnist`) and 3D subsets are refused with a clear message.
+- **Channels and size:** grey (1 channel) and colour (3 channels) both work; the model adapts to the size and channels by itself.
+- **Splits:** MedMNIST's official split is used. *train* is divided among the clients with the usual `partition` and `alpha`; *test* is used for evaluation; *val* is kept aside.
+- **Download:** the first run downloads the data once into `data/medmnist/` (PathMNIST at 64x64 is about 1 GB). To share one copy, set `root = "path/to/folder"` under `[data]`.
+- **Rare classes:** `report.md` has a table of **recall per class** at the last round, clean against attacked, with the class names.
+- **Backdoors with a patch trigger:** use `size = 64` or more. At 28x28 the trigger covers a large share of a small image.
+- **Time:** larger images need more computing; see the timing in 4.2.
+
+### 4.2 GPU
+
+```toml
+[experiment]
+device = "auto"                # default: cuda (NVIDIA), then mps (Apple), then cpu
+```
+or `hierflsec run exp/<file>.toml --device cpu` (`auto`, `cpu`, `cuda`, `mps`).
+
+- The same file runs on a CPU-only laptop and on a GPU (e.g. Colab: *Runtime → Change runtime type → GPU*) without changes.
+- `report.md` states the device used and the wall time per run.
+- Only training and evaluation use the GPU; results have the same files and format on any device.
+- **Reproducibility:** the same seed on the same device gives the same results. GPU arithmetic is not bit-for-bit identical to CPU arithmetic, so GPU and CPU results can differ slightly; report the device in your write-up.
+- **Measured time** (3L, TLF on 10% of clients, FedAvg, PathMNIST 64x64, 20 global rounds, 1 seed): {TIMING_EN}
+
 ## 5. Available names
 
 For the full list with a description of each:
@@ -291,6 +327,7 @@ python -m hierflsec list
 | Client model attacks | `sign_flip_client` (CSF), `scaling`, `gaussian_client` |
 | Server attacks | `sign_flip_server` (SSF), `gaussian_server`, `broadcast_tamper` |
 | Defences | `fedavg` (no defence), `mds_kmeans`, `median`, `trimmed_mean`, `krum`, `multi_krum`, `bulyan`, `norm_clip`, `geomed`, `foolsgold` |
+| Datasets | `mnist`, `fashion-mnist`, `cifar10`, `medmnist` (+ `subset`, `size`), `csv`, `synthetic` |
 
 ## 6. Where are the results?
 

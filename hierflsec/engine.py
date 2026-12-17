@@ -15,6 +15,13 @@ Options:
   local.optimizer = "adam" | "sgd"          federated.sampling = "rotate" (ceil, no repeats)
   federated.init_training (cloud trains an initial model on held-out data)
   data.partition (see data.py)              analysis.mds (MDS between edge servers)
+  experiment.device = "auto" | "cpu" | "cuda" | "mps"   (auto: cuda, then mps, then cpu)
+
+Device: only the model and the training/evaluation batches live on the device; model
+vectors, updates, aggregation, defences, MDS and attacks stay on the CPU, so every result
+file has the same format on any device. GPU kernels are not bit-for-bit identical to CPU
+ones, so GPU results can differ slightly from CPU results with the same seed; runs on
+the same device and software are repeatable.
 """
 from __future__ import annotations
 import time, zlib
@@ -27,6 +34,22 @@ from . import data as D, models, topology as T
 from .hooks import ATTACKS, DEFENCES, METRICS, Context
 from . import attacks as _a, defences as _d, metrics as _m  # noqa: F401  (register built-ins)
 from .logger import Logger
+
+
+def resolve_device(spec="auto"):
+    """'auto' -> cuda if available, else mps (Apple GPU), else cpu."""
+    spec = (spec or "auto").lower()
+    cuda = torch.cuda.is_available()
+    mps = getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available()
+    if spec == "auto":
+        return torch.device("cuda" if cuda else "mps" if mps else "cpu")
+    if spec == "cuda" and not cuda:
+        raise RuntimeError('device = "cuda" but no CUDA GPU is available here (use "auto" or "cpu")')
+    if spec == "mps" and not mps:
+        raise RuntimeError('device = "mps" but no Apple GPU (MPS) is available here (use "auto" or "cpu")')
+    if spec not in ("cpu", "cuda", "mps"):
+        raise ValueError(f'device must be "auto", "cpu", "cuda" or "mps", got {spec!r}')
+    return torch.device(spec)
 
 
 def _rng(seed, *keys):
@@ -42,6 +65,7 @@ class Simulator:
         self.seed = cfg["seed"]
         torch.manual_seed(self.seed)
         np.random.seed(self.seed)
+        self.device = resolve_device(cfg.get("experiment", {}).get("device", "auto"))
         self.root = T.build_topology(cfg)
         self.depth = T.depth(self.root)
         fl = cfg["federated"]
@@ -87,7 +111,7 @@ class Simulator:
             self.init_idx = idx.pop("__cloud_init__")
         self.train = train
         self.sampling = fl.get("sampling", "rotate")
-        self.model = models.build(self.meta, cfg.get("model", {}).get("name"))
+        self.model = models.build(self.meta, cfg.get("model", {}).get("name")).to(self.device)
         self.n_params = parameters_to_vector(self.model.parameters()).numel()
         self.bytes_per_model = self.n_params * 4
 
@@ -108,7 +132,8 @@ class Simulator:
             x, y = train.tensors[0][idx[c.name]], train.tensors[1][idx[c.name]]
             for a in self.attacks:
                 if c.name in a.targets:
-                    x, y = a.client_data(self._ctx(c, 0, 0), x, y)
+                    xf, y = a.client_data(self._ctx(c, 0, 0), D.as_float(x), y)
+                    x = D.as_stored(xf, x)                  # uint8 images stay uint8
             self.client_data[c.name] = (x, y)
 
         # Centralised ML (CML): same clients, same partition and same data attacks, but every
@@ -134,7 +159,7 @@ class Simulator:
         return any(n.name in self.malicious for n in node.walk())
 
     def _get(self):
-        return parameters_to_vector(self.model.parameters()).detach().clone()
+        return parameters_to_vector(self.model.parameters()).detach().to("cpu", copy=True)
 
     def _set(self, w):
         # Copy values into the parameters. torch's vector_to_parameters makes the
@@ -166,6 +191,7 @@ class Simulator:
         t0 = time.perf_counter()
         for _ in range(self.local.get("epochs", 1)):
             for xb, yb in dl:
+                xb, yb = D.as_float(xb).to(self.device, non_blocking=True), yb.to(self.device)
                 opt.zero_grad()
                 torch.nn.functional.cross_entropy(self.model(xb), yb).backward()
                 opt.step()
@@ -254,8 +280,11 @@ class Simulator:
     def evaluate(self, w):
         self._set(w)
         self.model.eval()
-        x, y = self.test.tensors
-        logits = torch.cat([self.model(x[i:i + 1024]) for i in range(0, len(x), 1024)])
+        if not hasattr(self, "_test_x"):
+            self._test_x = D.as_float(self.test.tensors[0])     # float [0,1] on CPU, once
+        x, y = self._test_x, self.test.tensors[1]
+        dev = self.device
+        logits = torch.cat([self.model(x[i:i + 512].to(dev)).cpu() for i in range(0, len(x), 512)])
         pred = logits.argmax(1)
         acc = float((pred == y).float().mean())
         res = {"accuracy": acc, "mr": 1.0 - acc,
@@ -264,7 +293,8 @@ class Simulator:
             m = y == c
             res[f"recall_{c}"] = float((pred[m] == c).float().mean()) if m.any() else float("nan")
         def predict(xx):
-            return torch.cat([self.model(xx[i:i + 1024]).argmax(1) for i in range(0, len(xx), 1024)]) \
+            return torch.cat([self.model(D.as_float(xx[i:i + 512]).to(dev)).argmax(1).cpu()
+                              for i in range(0, len(xx), 512)]) \
                 if len(xx) else torch.empty(0, dtype=torch.long)
         for a in self.attacks:
             res.update(a.evaluate(predict, x, y))
@@ -316,6 +346,9 @@ class Simulator:
             self.log.log("global", global_round=g, sim_round_time_s=sim, **ev)
             extra = "".join(f" {k}={v:.3f}" for k, v in ev.items() if k.endswith("asr"))
             print(f"[round {g+1}/{self.tau[0]}] MR={ev['mr']:.4f} acc={ev['accuracy']:.4f}{extra}")
-        out = self.log.close(wall_time_s=time.perf_counter() - t0, n_params=self.n_params)
+        out = self.log.close(wall_time_s=time.perf_counter() - t0, n_params=self.n_params,
+                             device=str(self.device),
+                             device_name=(torch.cuda.get_device_name(self.device)
+                                          if self.device.type == "cuda" else self.device.type))
         print(f"results: {out}")
         return out, ev

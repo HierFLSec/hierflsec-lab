@@ -46,6 +46,14 @@ def summarize_run(run_dir: str) -> dict:
             per = [v for v in per if not np.isnan(v)]
             out[f"L{lvl}_auc"] = float(np.mean(per)) if per else np.nan
     out["sim_time_s"] = g["sim_round_time_s"].sum()
+    for c in g.columns:                                   # per-class recall at the last round
+        if c.startswith("recall_"):
+            out[f"final_{c}"] = last[c]
+    rj = os.path.join(run_dir, "run.json")
+    if os.path.exists(rj):
+        import json
+        meta = json.load(open(rj, encoding="utf-8"))
+        out["wall_time_s"] = meta.get("wall_time_s", np.nan)
     return out
 
 

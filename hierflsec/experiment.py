@@ -67,6 +67,9 @@ def run_experiment(cfg, out=None, quiet=True):
     seeds = exp.get("seeds", [cfg.get("seed", 0)])
     out_dir = _result_dir(out or exp.get("out", "results"), cfg.get("name", "experiment"),
                           exp.get("timestamp", True))
+    from .engine import resolve_device
+    dev = resolve_device(exp.get("device", "auto"))
+    print(f"device: {dev}" + (f" ({__import__('torch').cuda.get_device_name(dev)})" if dev.type == "cuda" else ""))
     rows, curves = [], []
     for var, vcfg in _variants(cfg).items():
         for s in seeds:
@@ -74,6 +77,7 @@ def run_experiment(cfg, out=None, quiet=True):
             c["seed"] = s
             c.setdefault("output", {})["dir"] = os.path.join(out_dir, "runs", var)
             sim = Simulator(c)
+            cfg["_class_names"] = sim.meta.get("classes", [])
             buf = io.StringIO()
             with (contextlib.redirect_stdout(buf) if quiet else contextlib.nullcontext()):
                 run_dir, _ = sim.run()
@@ -94,7 +98,7 @@ def run_experiment(cfg, out=None, quiet=True):
     summary = pd.DataFrame(summ); summary.to_csv(os.path.join(out_dir, "summary.csv"), index=False)
     cur.attrs["cfg"] = cfg
     figs = _figures(cur, per, out_dir)
-    _report(cfg, summary, figs, out_dir, seeds)
+    _report(cfg, summary, figs, out_dir, seeds, dev)
     print(f"results: {out_dir}")
     return out_dir, summary
 
@@ -175,7 +179,7 @@ def _fmt(r, m, pct=True):
     return f"{k*v:.2f} ± {k*h:.2f}" if h is not None and not pd.isna(h) and h > 0 else f"{k*v:.2f}"
 
 
-def _report(cfg, summary, figs, out_dir, seeds):
+def _report(cfg, summary, figs, out_dir, seeds, dev="cpu"):
     from .topology import build_topology, depth
     root = build_topology(cfg)
     L = []
@@ -191,9 +195,14 @@ def _report(cfg, summary, figs, out_dir, seeds):
                  f"{', '.join(a['targets'][:8])}{' …' if len(a['targets']) > 8 else ''}; params {a.get('params', {})}")
     dfn = cfg.get("defence", {}) or {"level*": {"name": "fedavg"}}
     L.append("- Defences: " + ", ".join(f"{k} = `{v['name']}`" for k, v in dfn.items()))
-    L.append(f"- Seeds: {seeds} (values are mean ± 95% CI half-width over seeds)\n")
+    L.append(f"- Seeds: {seeds} (values are mean ± 95% CI half-width over seeds)")
+    import torch
+    devname = torch.cuda.get_device_name(dev) if getattr(dev, "type", "") == "cuda" else str(dev)
+    wt = summary["wall_time_s"].mean() if "wall_time_s" in summary else float("nan")
+    L.append(f"- Device: `{devname}`; wall time per run: {wt/60:.1f} min (training + evaluation)\n")
     L.append("## Final results (%)\n")
-    ms = ["final_mr", "final_accuracy"] + [c for c in summary.columns if c.startswith("final_") and c.endswith("asr")]
+    ms = ["final_mr", "final_accuracy"] + [c for c in summary.columns if c.startswith("final_") and c.endswith("asr")
+                                           and not c.endswith("_ci95")]
     if _has_filter_defence(cfg):
         ms += [c for c in summary.columns if c.endswith(("_tpr", "_fpr", "_auc")) and not c.endswith("_ci95")]
     ms = [m for m in dict.fromkeys(ms) if m in summary.columns and summary[m].notna().any()]
@@ -207,6 +216,16 @@ def _report(cfg, summary, figs, out_dir, seeds):
         L.append(f"\n**Effect of the attack:** final MR changed by {dmr:+.2f} percentage points.")
         for m in [m for m in ms if m.endswith("asr")]:
             L.append(f"{m.replace('final_', '').upper()} clean {100*c.loc['clean', m]:.2f}% → attacked {100*c.loc['attacked', m]:.2f}%.")
+    rec = [c for c in summary.columns if c.startswith("final_recall_") and not c.endswith("_ci95")]
+    if rec:
+        names = cfg.get("_class_names") or []
+        L.append("\n## Recall per class at the last round (%)\n")
+        L.append("| class | " + " | ".join(summary["variant"]) + " |")
+        L.append("|---|" + "---|" * len(summary))
+        for c in rec:
+            k = int(c.rsplit("_", 1)[1])
+            lab = f"{k}: {names[k]}" if k < len(names) else str(k)
+            L.append(f"| {lab} | " + " | ".join(_fmt(r, c) for _, r in summary.iterrows()) + " |")
     L.append("\n`summary.csv` holds the same numbers.\n")
     for f in figs:
         L.append(f"![{f}]({f})\n")

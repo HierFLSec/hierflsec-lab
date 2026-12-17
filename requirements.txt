@@ -7,3 +7,4 @@ matplotlib>=3.7
 # torchvision>=0.17
 adversarial-robustness-toolbox>=1.17   # TLF backdoor pattern
 fedartml>=0.1.10                        # optional FedArtML partition
+medmnist>=3.0                           # MedMNIST medical image datasets

@@ -24,10 +24,10 @@ import copy, importlib.util, itertools, os, tomllib
 from .hooks import ATTACKS, DEFENCES, METRICS
 from .topology import build_topology, depth as tree_depth
 
-DATASETS = ["synthetic", "mnist", "fashion-mnist", "cifar10", "csv"]
+DATASETS = ["synthetic", "mnist", "fashion-mnist", "cifar10", "csv", "medmnist"]
 PARTITIONS = ["iid", "client_dirichlet", "class_dirichlet", "hierarchical", "fedartml"]
 TOP_KEYS = {"name", "seed", "extends", "plugins", "data", "federated", "topology", "local", "model",
-            "attacks", "defence", "analysis", "system", "output", "experiment"}
+            "attacks", "defence", "analysis", "system", "output", "experiment", "_class_names"}
 
 
 class ConfigError(ValueError):
@@ -191,8 +191,24 @@ def check_and_expand(cfg):
     if unknown:
         raise ConfigError(f"unknown top-level keys {sorted(unknown)}; valid: {sorted(TOP_KEYS)}")
     d = cfg.get("data", {})
+    if "name" in d:              # [data] name = "medmnist" is accepted too, and wins over an
+        d["dataset"] = d.pop("name")         # inherited `dataset` (e.g. "mnist" from configs/hfl/3L)
     if d.get("dataset", "synthetic") not in DATASETS:
         raise ConfigError(f"data.dataset {d.get('dataset')!r} not in {DATASETS}")
+    if d.get("dataset") == "medmnist":
+        from .data import medmnist_info, medmnist_subsets, MEDMNIST_SIZES
+        info = medmnist_info()
+        if info is None:
+            raise ConfigError('dataset = "medmnist" needs the medmnist package: pip install -e ".[full]"')
+        sub = d.get("subset")
+        if sub not in info:
+            raise ConfigError(f"data.subset {sub!r}: choose one of {medmnist_subsets()}")
+        if info[sub][0] == "multi-label, binary-class" or sub.endswith("3d"):
+            kind = "multi-label" if info[sub][0].startswith("multi-label") else "3D"
+            raise ConfigError(f"data.subset {sub!r} is {kind}; only single-label 2D subsets are supported "
+                              f"for now: {medmnist_subsets()}")
+        if int(d.get("size", 64)) not in MEDMNIST_SIZES:
+            raise ConfigError(f"data.size must be one of {list(MEDMNIST_SIZES)}")
     if d.get("partition", "client_dirichlet") not in PARTITIONS:
         raise ConfigError(f"data.partition {d.get('partition')!r} not in {PARTITIONS}")
     root = build_topology(cfg)
