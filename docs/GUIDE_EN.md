@@ -311,7 +311,7 @@ or `hierflsec run exp/<file>.toml --device cpu` (`auto`, `cpu`, `cuda`, `mps`).
 - `report.md` states the device used and the wall time per run.
 - Only training and evaluation use the GPU; results have the same files and format on any device.
 - **Reproducibility:** the same seed on the same device gives the same results. GPU arithmetic is not bit-for-bit identical to CPU arithmetic, so GPU and CPU results can differ slightly; report the device in your write-up.
-- **Measured time** (3L, TLF on 10% of clients, FedAvg, PathMNIST 64x64, 20 global rounds, 1 seed): {TIMING_EN}
+- **Measured time** (3L, TLF on 10% of clients, FedAvg, PathMNIST 64x64, 20 global rounds, 1 seed): about **50 minutes per run on a 2-core cloud CPU** (measured 2,989 s for one run, with arrays of PathMNIST's exact sizes and shapes because the real files could not be downloaded on the measuring machine; training time depends on sizes, not pixel values). `run` trains a clean and an attacked version, so one seed takes about **1 h 40 min** on such a CPU. A laptop with more cores may be faster (not measured). No GPU was available for this measurement. For quick tries on a CPU use `size = 28` or fewer rounds; for full experiments at 64x64 or more, a GPU (e.g. Colab) is recommended.
 
 ## 5. Available names
 
