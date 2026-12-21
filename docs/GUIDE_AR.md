@@ -61,9 +61,14 @@ open results              # افتحوا أحدث مجلد، مثل 2026-12-16_1
 **في باقي الدليل** `python -m hierflsec ...` تعني `.venv\Scripts\python -m hierflsec ...` في Windows، و`.venv/bin/python -m hierflsec ...` في Mac، من داخل مجلد `hierflsec-lab`. (أو فعّلوا البيئة مرة في كل terminal: `.venv\Scripts\activate` أو `source .venv/bin/activate`، فيعمل `python` مباشرة.)
 
 ### ١.٧ تحميل التحديثات
+**مع Git:**
 ```bash
 cd ~/hierflsec-lab         # في Windows: cd $HOME\hierflsec-lab
 git pull
+```
+**مع ZIP** (مثلًا عندما يمنع جهاز الجامعة تثبيت Git أو GitHub Desktop): حمّلوا الـ ZIP الجديد وفكّوا ضغطه، ثم **انسخوا محتوياته فوق** مجلد `hierflsec-lab` الموجود، واختاروا *Replace*. تبقى `.venv` و`exp/` و`results/` كما هي، لأنها ليست في الـ ZIP. ثم شغّلوا مرة واحدة، تحسّبًا لإضافة مكتبات جديدة:
+```powershell
+.venv\Scripts\python -m pip install -e ".[full]"
 ```
 
 ### ١.٨ مشاكل التثبيت

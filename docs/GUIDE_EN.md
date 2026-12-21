@@ -61,9 +61,14 @@ Open `report.md` and the figures.
 **In the rest of this guide** `python -m hierflsec ...` means `.venv\Scripts\python -m hierflsec ...` on Windows and `.venv/bin/python -m hierflsec ...` on Mac, run from the `hierflsec-lab` folder. (Or activate the environment once per terminal: `.venv\Scripts\activate` / `source .venv/bin/activate`, then plain `python` works.)
 
 ### 1.7 Getting updates
+**With Git:**
 ```bash
 cd ~/hierflsec-lab         # Windows: cd $HOME\hierflsec-lab
 git pull
+```
+**With a ZIP** (e.g. when Git or GitHub Desktop cannot be installed on a managed laptop): download the new ZIP, extract it, and **copy its contents over** your existing `hierflsec-lab` folder, choosing *Replace*. Keep your `.venv`, `exp/` and `results/`: they are not in the ZIP. Then run once, in case new packages were added:
+```powershell
+.venv\Scripts\python -m pip install -e ".[full]"
 ```
 
 ### 1.8 Setup problems
