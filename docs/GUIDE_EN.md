@@ -346,8 +346,31 @@ In `results/<date>_<time>_<name>/`:
 | `asr_by_round.png` | attack success rate (ASR) per round, when the attack defines one |
 | `detection.png` | attacker detection (TPR/FPR) per level, when a defence is used |
 | `summary.csv` | final numbers with 95% confidence intervals |
+| `paired.csv` | attacked vs clean, paired by seed: difference, 95% CI, effect size dz, p-value |
 | `curves.csv` | every round of every run, for your own plots |
 | `runs/` | the raw logs of every run |
+
+### 6.1 Is the difference real? Paired tests
+
+Every comparison is **paired by seed**: seed 0 of A is compared with seed 0 of B, because the
+same seed gives both the same data split, starting weights and client sampling. The report shows,
+for MR, accuracy and ASR: the mean difference with its 95% CI, the effect size `dz`, an exact
+two-sided sign-flip permutation p-value, and the Holm-adjusted p-value across these metrics.
+
+**How many seeds?** With n seeds the smallest possible p is 2 / 2^n: 3 seeds → 0.25 (never
+significant), 5 → 0.0625, **6 → 0.031**. For a claim of a significant difference use at least
+6 seeds, e.g. `seeds = [0, 1, 2, 3, 4, 5]`. With fewer, report the CI and say it is descriptive.
+
+**Comparing two experiments** (e.g. the same attack with FedAvg and with Krum): run both with
+the same seeds, then
+
+```
+hierflsec compare results/<FedAvg folder> results/<Krum folder>
+```
+
+Differences are B − A. It writes `compare.md` and `compare.csv` into B's folder (or `--out`).
+Use `--variant clean` to compare the clean runs, and `--metrics final_mr final_f1_macro` for
+other columns of `per_run.csv`. Make sure A and B differ only in what you are testing.
 
 ## 7. Your own attack or defence
 

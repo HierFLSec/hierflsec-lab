@@ -303,3 +303,27 @@ def test_data_name_overrides_inherited_dataset():
     pytest.importorskip("medmnist")
     c = check_and_expand(load_config(os.path.join(ROOT, "exp", "3L_tlf10_fedavg_pathmnist64.toml")))
     assert c["data"]["dataset"] == "medmnist" and c["data"]["subset"] == "pathmnist" and "name" not in c["data"]
+
+
+def test_sign_flip_and_holm():
+    from hierflsec.analysis import sign_flip_test, holm
+    assert sign_flip_test([0.1, 0.2, 0.3]) == 0.25            # floor 2/2^3
+    assert abs(sign_flip_test([1, 2, 3, 4, 5, 6]) - 2 / 64) < 1e-12
+    assert sign_flip_test([0, 0, 0]) == 1.0
+    h = holm([0.01, 0.04, 0.03])
+    assert np.allclose(h, [0.03, 0.06, 0.06])
+
+
+def test_compare_command(tmp_path):
+    import pandas as pd
+    from hierflsec.__main__ import main
+    for name, shift in (("A", 0.0), ("B", 0.05)):
+        d = tmp_path / name; d.mkdir()
+        rows = [{"variant": "attacked", "seed": s, "final_mr": 0.2 + shift + 0.001 * s,
+                 "final_accuracy": 0.8 - shift - 0.001 * s} for s in range(6)]
+        pd.DataFrame(rows).to_csv(d / "per_run.csv", index=False)
+    main(["compare", str(tmp_path / "A"), str(tmp_path / "B")])
+    t = pd.read_csv(tmp_path / "B" / "compare.csv")
+    r = t.set_index("metric").loc["final_mr"]
+    assert abs(r["diff_mean"] - 0.05) < 1e-9 and abs(r["p_signflip"] - 2 / 64) < 1e-12
+    assert "Holm" in (tmp_path / "B" / "compare.md").read_text(encoding="utf-8")

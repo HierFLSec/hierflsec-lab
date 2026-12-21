@@ -28,7 +28,7 @@ def _overrides(items):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     from .config import load_config, check_and_expand, load_plugins, DATASETS, PARTITIONS
-    if argv and argv[0] in ("run", "check", "list", "new"):
+    if argv and argv[0] in ("run", "check", "list", "new", "compare"):
         cmd, rest = argv[0], argv[1:]
     else:
         cmd, rest = "single", argv
@@ -49,7 +49,40 @@ def main(argv=None):
     if cmd == "new":
         p.add_argument("kind", choices=["attack", "defence", "metric"])
         p.add_argument("name")
+    if cmd == "compare":
+        p.add_argument("a", help="results folder A (the reference, e.g. FedAvg)")
+        p.add_argument("b", help="results folder B (e.g. the defence); differences are B - A")
+        p.add_argument("--variant", default="attacked", help="which variant to compare (default: attacked)")
+        p.add_argument("--metrics", nargs="+", help="columns of per_run.csv (default: mr, accuracy, ASR)")
+        p.add_argument("--out", help="folder for compare.md and compare.csv (default: inside B)")
     a = p.parse_args(rest)
+
+    if cmd == "compare":
+        import pandas as pd
+        from .analysis import paired_compare, paired_markdown
+        sides = []
+        for d in (a.a, a.b):
+            f = os.path.join(d, "per_run.csv")
+            if not os.path.exists(f):
+                sys.exit(f"not a results folder (no per_run.csv): {d}")
+            per = pd.read_csv(f)
+            if a.variant not in set(per.variant):
+                sys.exit(f"{d} has no variant '{a.variant}' (has: {', '.join(sorted(set(per.variant)))}); use --variant")
+            sides.append(per[per.variant == a.variant])
+        na, nb = (os.path.basename(os.path.normpath(x)) for x in (a.a, a.b))
+        only = sorted(set(sides[0].seed) ^ set(sides[1].seed))
+        tab = paired_compare(sides[0], sides[1], a.metrics, a="A", b="B")
+        out = a.out or a.b
+        os.makedirs(out, exist_ok=True)
+        L = [f"# Paired comparison ({a.variant})\n", f"- A: `{na}`", f"- B: `{nb}`",
+             f"- Seeds used: {tab.attrs.get('seeds')}" + (f"; ignored (not on both sides): {only}" if only else ""),
+             "- Check that A and B differ only in what you mean to compare (same data, hierarchy, attack, seeds).\n"]
+        L += paired_markdown(tab, "A", "B")
+        open(os.path.join(out, "compare.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
+        tab.to_csv(os.path.join(out, "compare.csv"), index=False)
+        print("\n".join(L))
+        print(f"\nwrote {os.path.join(out, 'compare.md')} and compare.csv")
+        return
 
     if cmd == "list":
         from .hooks import ATTACKS, DEFENCES, METRICS

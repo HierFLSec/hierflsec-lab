@@ -26,7 +26,7 @@ from __future__ import annotations
 import contextlib, copy, io, json, os
 import numpy as np
 import pandas as pd
-from .analysis import summarize_run, ci95
+from .analysis import summarize_run, ci95, paired_compare, paired_markdown
 from .engine import Simulator
 from .config import check_and_expand
 
@@ -96,9 +96,13 @@ def run_experiment(cfg, out=None, quiet=True):
             r[m], r[m + "_ci95"] = ci95(d[m])
         summ.append(r)
     summary = pd.DataFrame(summ); summary.to_csv(os.path.join(out_dir, "summary.csv"), index=False)
+    paired = None
+    if set(per.variant) >= {"clean", "attacked"}:
+        paired = paired_compare(per[per.variant == "clean"], per[per.variant == "attacked"], a="clean", b="attacked")
+        paired.to_csv(os.path.join(out_dir, "paired.csv"), index=False)
     cur.attrs["cfg"] = cfg
     figs = _figures(cur, per, out_dir)
-    _report(cfg, summary, figs, out_dir, seeds, dev)
+    _report(cfg, summary, figs, out_dir, seeds, dev, paired)
     print(f"results: {out_dir}")
     return out_dir, summary
 
@@ -179,7 +183,7 @@ def _fmt(r, m, pct=True):
     return f"{k*v:.2f} ± {k*h:.2f}" if h is not None and not pd.isna(h) and h > 0 else f"{k*v:.2f}"
 
 
-def _report(cfg, summary, figs, out_dir, seeds, dev="cpu"):
+def _report(cfg, summary, figs, out_dir, seeds, dev="cpu", paired=None):
     from .topology import build_topology, depth
     root = build_topology(cfg)
     L = []
@@ -216,6 +220,11 @@ def _report(cfg, summary, figs, out_dir, seeds, dev="cpu"):
         L.append(f"\n**Effect of the attack:** final MR changed by {dmr:+.2f} percentage points.")
         for m in [m for m in ms if m.endswith("asr")]:
             L.append(f"{m.replace('final_', '').upper()} clean {100*c.loc['clean', m]:.2f}% → attacked {100*c.loc['attacked', m]:.2f}%.")
+    if paired is not None and len(paired):
+        L.append("\n## Paired test: attacked vs clean (percentage points)\n")
+        L += paired_markdown(paired, "clean", "attacked")
+        L.append("`paired.csv` holds the same numbers. To compare two experiments (e.g. two defences), "
+                 "run `hierflsec compare <results A> <results B>`.")
     rec = [c for c in summary.columns if c.startswith("final_recall_") and not c.endswith("_ci95")]
     if rec:
         names = cfg.get("_class_names") or []
@@ -226,7 +235,7 @@ def _report(cfg, summary, figs, out_dir, seeds, dev="cpu"):
             k = int(c.rsplit("_", 1)[1])
             lab = f"{k}: {names[k]}" if k < len(names) else str(k)
             L.append(f"| {lab} | " + " | ".join(_fmt(r, c) for _, r in summary.iterrows()) + " |")
-    L.append("\n`summary.csv` holds the same numbers.\n")
+    L.append("\n`summary.csv` holds the same numbers (mean and 95% CI per variant).\n")
     for f in figs:
         L.append(f"![{f}]({f})\n")
     with open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8") as fh:
