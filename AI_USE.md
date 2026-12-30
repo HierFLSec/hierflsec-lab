@@ -5,5 +5,6 @@ Elsevier's policy (which applies to SoftwareX) asks that AI used for writing or 
 | Date | Tool | What it did | Human review |
 |---|---|---|---|
 | 2026-12 | Claude Opus 5.5 (Anthropic), via claude.ai | Drafted the code: engine, hooks, config loader, experiment runner and report, attacks, defences, MDS, data loaders, tests, Colab notebook. | **Pending:** Dr. Duaa Alqattan to review every module and run the tests. |
+| 2026-12-30 | Claude Opus 5.6 (Anthropic), via claude.ai | Changed the detection ground truth (TPR, FPR, AUC) in `engine.py`: a server counts as malicious only in rounds where an attacker's update reached its upload. Added three tests. | **Pending:** Dr. Duaa Alqattan to review the change and run the tests. |
 
 Add a row whenever AI-assisted code is changed or added, and say what you verified.

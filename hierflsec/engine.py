@@ -149,6 +149,7 @@ class Simulator:
         self.compute = sysc.get("compute_factor", {})                       # {client: factor}
         self.log = Logger(cfg)
         self._edge_models = {}
+        self._tainted = {}      # server name -> did an attacker reach its latest upload?
 
     # ---------- helpers ----------
     def _ctx(self, node, g, r, **extra):
@@ -156,7 +157,16 @@ class Simulator:
                        self.meta["n_classes"], extra)
 
     def _subtree_malicious(self, node):
+        """Is there an attacker anywhere at or below this node (whether or not it took part)?"""
         return any(n.name in self.malicious for n in node.walk())
+
+    def _upload_malicious(self, node):
+        """Ground truth for detection: does the update this child has just sent carry an attack?
+        A client: it is an attacker. A server: it is an attacker itself, or at least one attacker
+        below it was sampled in this call and was not removed by the server's own defence.
+        With participation < 1 an edge that merely HAS an attacker often sends a clean update;
+        counting it as malicious would make TPR and AUC look worse than they are."""
+        return node.name in self.malicious or self._tainted.get(node.name, False)
 
     def _get(self):
         return parameters_to_vector(self.model.parameters()).detach().to("cpu", copy=True)
@@ -226,6 +236,7 @@ class Simulator:
     def _run_server(self, node, w, g):
         sim_total = 0.0
         pool = list(range(len(node.children)))
+        self._tainted[node.name] = False
         for r in range(self.tau[node.level] if node.level > 0 else 1):
             w_send = w.clone()
             for a in self.attacks:
@@ -245,10 +256,11 @@ class Simulator:
                     sim += 2 * self._comm_time(ch.level)
                     if all(c.is_client for c in ch.children):   # edge = server directly above clients
                         self._edge_models[ch.name] = (w_send + d).clone()
+                bad = self._upload_malicious(ch)
                 deltas.append(d); ns.append(n); names.append(ch.name); sims.append(sim)
                 self.log.log("nodes", global_round=g, local_round=r, level=ch.level, node=ch.name,
                              parent=node.name, role="client" if ch.is_client else "server",
-                             malicious=self._subtree_malicious(ch), n_samples=n,
+                             malicious=bad, has_attacker=self._subtree_malicious(ch), n_samples=n,
                              train_time_s=t_train, bytes_down=self.bytes_per_model,
                              bytes_up=self.bytes_per_model, update_norm=float(d.norm()))
             ctx = self._ctx(node, g, r, parent_weights=w_send)
@@ -259,18 +271,20 @@ class Simulator:
             round_sim = max(sims) + t_agg
             sim_total += round_sim
             flagged = set(info.get("flagged", []))
-            mal = {nm for nm, ch in zip(names, chosen) if self._subtree_malicious(ch)}
+            mal = {nm for nm, ch in zip(names, chosen) if self._upload_malicious(ch)}
+            if mal - flagged:                   # an attacker's update entered this server's model
+                self._tainted[node.name] = True
             key = f"g{g}_{node.name}_r{r}"
             self.log.matrices(key, info.get("matrices"))
-            mal_by_name = {nm: self._subtree_malicious(ch) for nm, ch in zip(names, chosen)}
             for nm, sc in info.get("scores", {}).items():
                 self.log.log("scores", global_round=g, local_round=r, level=node.level, server=node.name,
                              defence=self.defences[node.level].name, child=nm,
-                             malicious=mal_by_name[nm], flagged=nm in flagged, score=float(sc))
+                             malicious=nm in mal, flagged=nm in flagged, score=float(sc))
             self.log.log("aggregations", global_round=g, local_round=r, level=node.level, server=node.name,
                          defence=self.defences[node.level].name, n_children=len(names),
-                         n_malicious=len(mal), n_flagged=len(flagged), tp=len(flagged & mal),
-                         fp=len(flagged - mal), flagged=";".join(sorted(flagged)),
+                         n_malicious=len(mal),
+                         n_has_attacker=sum(self._subtree_malicious(ch) for ch in chosen),
+                         n_flagged=len(flagged), tp=len(flagged & mal), fp=len(flagged - mal), flagged=";".join(sorted(flagged)),
                          t_agg_s=t_agg, sim_round_time_s=round_sim,
                          **{k: v for k, v in info.items() if k in ("mds_mean",)})
         return w, sum(ns), sim_total

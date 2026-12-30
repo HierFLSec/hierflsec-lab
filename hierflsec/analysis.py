@@ -1,9 +1,9 @@
 """Turn a run folder into the numbers a paper table needs.
 
 Detection quality is reported threshold-free: AUC of the defence's suspicion scores
-against ground truth (child is malicious if it, or any node below it, is an attack
-target). AUC is computed per aggregation (one server, one round) and averaged, so that
-score scales that drift across rounds do not distort it. AUC = 0.5 is chance; AUC < 0.5
+against ground truth (child is malicious if the update it sent in that round carries an
+attack: it is an attack target, or an attacker below it was sampled and not filtered out).
+AUC is computed per aggregation (one server, one round) and averaged, so that score scales that drift across rounds do not distort it. AUC = 0.5 is chance; AUC < 0.5
 means the score ranks attackers as LESS suspicious than benign children.
 """
 from __future__ import annotations
