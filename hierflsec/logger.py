@@ -5,6 +5,8 @@ Output folder (one per run):
   global.csv        per global round: accuracy, loss, ASR, per-class recall
   nodes.csv         per node per round: role, malicious, samples, train time, bytes, update norm
   aggregations.csv  per server aggregation: defence, T_agg, children, flagged, TP/FP, sim time
+                    "malicious" = the update sent in that round carries an attack;
+                    "has_attacker" = there is an attacker at or below the node, sampled or not
   scores.csv        per child per aggregation: defence suspicion score + ground truth (for AUC)
   mds.csv           per global round: mean pairwise MDS v1 (and each metric) between edge servers
   matrices/*.npz    (optional) MDS / feature matrices per aggregation

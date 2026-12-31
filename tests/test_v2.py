@@ -327,3 +327,47 @@ def test_compare_command(tmp_path):
     r = t.set_index("metric").loc["final_mr"]
     assert abs(r["diff_mean"] - 0.05) < 1e-9 and abs(r["p_signflip"] - 2 / 64) < 1e-12
     assert "Holm" in (tmp_path / "B" / "compare.md").read_text(encoding="utf-8")
+
+
+# ---------- detection ground truth ----------
+def _detection_run(tmp_path, participation, defence, attack, seed=0):
+    from hierflsec.engine import Simulator
+    cfg = {"name": "truth", "seed": seed,
+           "data": {"dataset": "synthetic", "partition": "iid", "synthetic": {"n_train": 600, "n_test": 100}},
+           "topology": {"shape": [4, 5]},
+           "federated": {"rounds": [4, 2], "participation": participation},
+           "local": {"epochs": 1, "batch_size": 32, "lr": 0.01, "optimizer": "sgd"},
+           "attacks": [attack], "defence": defence,
+           "output": {"dir": str(tmp_path)}}
+    out, _ = Simulator(cfg).run()
+    return pd.read_csv(os.path.join(out, "nodes.csv")), pd.read_csv(os.path.join(out, "aggregations.csv"))
+
+
+def test_edge_is_malicious_only_when_its_attacker_took_part(tmp_path):
+    atk = {"name": "label_flip_untargeted", "targets": ["client1"]}     # under edge1_1
+    nodes, agg = _detection_run(tmp_path, [1.0, 0.2], {"level0": {"name": "multi_krum", "f": 1}}, atk)
+    sampled = set(nodes[(nodes.role == "client") & (nodes.node == "client1")].global_round)
+    assert 0 < len(sampled) < 4                            # the attacker sits out some rounds
+    e = nodes[nodes.node == "edge1_1"].set_index("global_round")
+    assert set(e.index[e.malicious]) == sampled            # malicious exactly in those rounds
+    assert e.has_attacker.all()                            # the static label is still logged
+    cloud = agg[agg.level == 0].set_index("global_round")
+    assert {g for g, n in cloud.n_malicious.items() if n == 1} == sampled
+    assert (cloud.n_has_attacker == 1).all()
+    assert ((cloud.tp + cloud.fp) == cloud.n_flagged).all()
+
+
+def test_attacker_removed_at_the_edge_does_not_taint_the_upload(tmp_path):
+    atk = {"name": "scaling", "targets": ["client1"], "params": {"factor": 1000.0}}
+    nodes, agg = _detection_run(tmp_path, [1.0, 1.0], {"level1": {"name": "krum", "f": 1}}, atk)
+    edge = agg[agg.server == "edge1_1"]
+    assert (edge.tp == 1).all()                            # the huge update is always rejected
+    assert not nodes[nodes.node == "edge1_1"].malicious.any()
+    assert (agg[agg.level == 0].n_malicious == 0).all()
+
+
+def test_malicious_server_is_always_malicious(tmp_path):
+    atk = {"name": "sign_flip_server", "targets": ["edge1_2"]}
+    nodes, _ = _detection_run(tmp_path, [1.0, 0.2], {}, atk)
+    assert nodes[nodes.node == "edge1_2"].malicious.all()
+    assert not nodes[nodes.node == "edge1_1"].malicious.any()
