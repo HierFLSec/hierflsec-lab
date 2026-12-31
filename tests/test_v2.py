@@ -371,3 +371,28 @@ def test_malicious_server_is_always_malicious(tmp_path):
     nodes, _ = _detection_run(tmp_path, [1.0, 0.2], {}, atk)
     assert nodes[nodes.node == "edge1_2"].malicious.all()
     assert not nodes[nodes.node == "edge1_1"].malicious.any()
+
+
+def _detection_run_4l(tmp_path, defence):
+    from hierflsec.engine import Simulator
+    cfg = {"name": "truth4", "seed": 0,
+           "data": {"dataset": "synthetic", "partition": "iid", "synthetic": {"n_train": 600, "n_test": 100}},
+           "topology": {"shape": [2, 3, 4]},                # cloud -> 2 regional -> 3 edges each -> 4 clients
+           "federated": {"rounds": [3, 1, 2], "participation": [1.0, 1.0, 1.0]},
+           "local": {"epochs": 1, "batch_size": 32, "lr": 0.01, "optimizer": "sgd"},
+           "attacks": [{"name": "scaling", "targets": ["client1"], "params": {"factor": 1000.0}}],
+           "defence": defence, "output": {"dir": str(tmp_path)}}
+    out, _ = Simulator(cfg).run()
+    n = pd.read_csv(os.path.join(out, "nodes.csv"))
+    s = n[(n.role == "server") & n.has_attacker]          # the attacker's edge and regional server
+    return {lvl: d.malicious.to_numpy() for lvl, d in s.groupby("level")}
+
+
+def test_ground_truth_propagates_through_four_levels(tmp_path):
+    """The label follows the attack up the tree and stops where a defence removes it."""
+    r = _detection_run_4l(tmp_path / "a", {})                                    # no defence
+    assert r[1].all() and r[2].all()
+    r = _detection_run_4l(tmp_path / "b", {"level2": {"name": "krum", "f": 1}})  # removed at the edge
+    assert not r[1].any() and not r[2].any()
+    r = _detection_run_4l(tmp_path / "c", {"level1": {"name": "krum", "f": 1}})  # removed at the regional server
+    assert r[2].all() and not r[1].any()
